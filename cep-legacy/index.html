@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <title>AyaForge AI Studio v3.0 (Universal CEP)</title>
+  <title>AyaForge AI Studio v4.0 (Universal CEP)</title>
   <link rel="stylesheet" href="styles/aya-3d.css" />
 </head>
 <body>
@@ -10,7 +10,7 @@
     <div class="dedication-card">
       <div class="dedication-emblem">✦</div>
       <h1 class="dedication-brand">AyaForge AI Studio</h1>
-      <div class="dedication-edition">النسخة الشاملة v3.0 • Photoshop 2020–2026 &amp; Win 8.1+</div>
+      <div class="dedication-edition">النسخة الشاملة v4.0 • Photoshop 2020–2026 &amp; Win 8.1+</div>
       <div class="dedication-divider"></div>
       <div class="dedication-text">
         إهداء إلى زوجتي العزيزة<br />
@@ -29,7 +29,7 @@
         <span class="brand-sub">نسخة التوافق الشامل (PS 2020–2026)</span>
       </div>
     </div>
-    <span class="version-pill">v3.0.0 CEP</span>
+    <span class="version-pill">v4.0.0 CEP</span>
   </header>
 
   <div id="toastBar" class="toast-bar"></div>
@@ -40,7 +40,7 @@
       <span class="item-badge" id="canvasSizeBadge">جاهز</span>
     </h3>
     <select id="cepProvider">
-      <option value="gemini">Google Gemini (تحليل + رسم Imagen)</option>
+      <option value="gemini">Google Gemini (تحليل + رسم Imagen 3)</option>
       <option value="openai">OpenAI (GPT-4o + GPT-Image-1 شفاف)</option>
     </select>
     <input type="password" id="cepApiKey" placeholder="الصق مفتاح الـ API هنا واضغط حفظ..." />
@@ -48,9 +48,21 @@
   </div>
 
   <div class="card-3d">
-    <h3 class="card-title">2. فكرة البوستر أو التصميم</h3>
+    <h3 class="card-title">2. النمط والفكرة</h3>
+    <select id="cepPreset">
+      <option value="medical_dental">إعلان طبي وتجميلي (تبييض أسنان، عيادات)</option>
+      <option value="social_ad">بوستر سوشيال ميديا وحملات</option>
+      <option value="restaurant_food">إعلان مطاعم وأغذية</option>
+      <option value="real_estate">إعلان عقارات فاخرة</option>
+      <option value="ecommerce_product">إعلان عطور ومنتجات</option>
+      <option value="character_concept">تصميم شخصيات وفن مفاهيمي</option>
+    </select>
     <textarea id="cepIdea" rows="3" placeholder="مثال: أريد تصميم إعلان تبييض أسنان احترافي في عيادة فخمة..."></textarea>
-    <button id="btnCepRun" class="btn-gold-3d">✦ تحليل وبناء البوستر في Photoshop</button>
+    <div class="check-row">
+      <input type="checkbox" id="cepGenImages" checked />
+      <label for="cepGenImages">توليد وتركيب الصور وتفريغ الشخصية تلقائياً</label>
+    </div>
+    <button id="btnCepRun" class="btn-gold-3d">✦ تحليل وبناء وتوليد البوستر الكامل</button>
   </div>
 
   <div class="card-3d">

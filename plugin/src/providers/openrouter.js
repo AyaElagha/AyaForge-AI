@@ -8,7 +8,6 @@ async function generateTextJSON({ apiKey, systemPrompt, userPrompt, referenceIma
       });
     }
   }
-
   const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     signal,
@@ -16,7 +15,7 @@ async function generateTextJSON({ apiKey, systemPrompt, userPrompt, referenceIma
       "Content-Type": "application/json",
       Authorization: `Bearer ${apiKey}`,
       "HTTP-Referer": "https://github.com/Dev-saged/AyaForge-AI",
-      "X-Title": "AyaForge AI Studio v3"
+      "X-Title": "AyaForge AI Studio v4"
     },
     body: JSON.stringify({
       model: "google/gemini-2.5-flash",
@@ -33,14 +32,19 @@ async function generateTextJSON({ apiKey, systemPrompt, userPrompt, referenceIma
     throw new Error(`OpenRouter Text (${res.status}): ${errText.slice(0, 140)}`);
   }
   const data = await res.json();
-  return {
-    rawText: data?.choices?.[0]?.message?.content || "",
-    estimatedCostUsd: 0.002
-  };
+  return { rawText: data?.choices?.[0]?.message?.content || "", estimatedCostUsd: 0.002 };
 }
 
-async function generateImage({ apiKey, prompt, quality = "draft", signal }) {
-  const model = quality === "luxury" ? "google/gemini-2.5-flash-image-preview" : "google/gemini-2.5-flash-image-preview";
+async function generateImage({ apiKey, prompt, referenceImages = [], signal }) {
+  const content = [{ type: "text", text: prompt }];
+  for (const img of referenceImages.slice(0, 2)) {
+    if (img.base64) {
+      content.push({
+        type: "image_url",
+        image_url: { url: `data:${img.mimeType || "image/png"};base64,${img.base64}` }
+      });
+    }
+  }
   const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     signal,
@@ -48,12 +52,12 @@ async function generateImage({ apiKey, prompt, quality = "draft", signal }) {
       "Content-Type": "application/json",
       Authorization: `Bearer ${apiKey}`,
       "HTTP-Referer": "https://github.com/Dev-saged/AyaForge-AI",
-      "X-Title": "AyaForge AI Studio v3"
+      "X-Title": "AyaForge AI Studio v4"
     },
     body: JSON.stringify({
-      model,
+      model: "google/gemini-2.5-flash-image-preview",
       modalities: ["image", "text"],
-      messages: [{ role: "user", content: prompt }]
+      messages: [{ role: "user", content }]
     })
   });
   if (!res.ok) {
@@ -63,16 +67,13 @@ async function generateImage({ apiKey, prompt, quality = "draft", signal }) {
   const data = await res.json();
   const imgUrl = data?.choices?.[0]?.message?.images?.[0]?.image_url?.url || "";
   if (imgUrl.startsWith("data:")) {
-    const b64 = imgUrl.split(",")[1];
-    return { base64Png: b64, hasNativeAlpha: false, estimatedCostUsd: 0.03 };
+    return { base64Png: imgUrl.split(",")[1], hasNativeAlpha: false, estimatedCostUsd: 0.03 };
   }
-  throw new Error("لم يُرجع OpenRouter صورة صالحة من النموذج المحدد.");
+  throw new Error("لم يُرجع OpenRouter صورة صالحة.");
 }
 
 async function testKey(apiKey) {
-  const res = await fetch("https://openrouter.ai/api/v1/models", {
-    headers: { Authorization: `Bearer ${apiKey}` }
-  });
+  const res = await fetch("https://openrouter.ai/api/v1/models", { headers: { Authorization: `Bearer ${apiKey}` } });
   return res.ok;
 }
 

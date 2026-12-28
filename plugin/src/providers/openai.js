@@ -15,14 +15,10 @@ async function generateTextJSON({ apiKey, systemPrompt, userPrompt, referenceIma
       });
     }
   }
-
   const res = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     signal,
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`
-    },
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({
       model: "gpt-4o-mini",
       temperature: 0.5,
@@ -38,10 +34,7 @@ async function generateTextJSON({ apiKey, systemPrompt, userPrompt, referenceIma
     throw new Error(`OpenAI Text (${res.status}): ${errText.slice(0, 140)}`);
   }
   const data = await res.json();
-  return {
-    rawText: data?.choices?.[0]?.message?.content || "",
-    estimatedCostUsd: 0.003
-  };
+  return { rawText: data?.choices?.[0]?.message?.content || "", estimatedCostUsd: 0.003 };
 }
 
 async function generateImage({ apiKey, prompt, targetW, targetH, transparent = false, quality = "draft", signal }) {
@@ -55,14 +48,10 @@ async function generateImage({ apiKey, prompt, targetW, targetH, transparent = f
     body.background = "transparent";
     body.output_format = "png";
   }
-
   const res = await fetch("https://api.openai.com/v1/images/generations", {
     method: "POST",
     signal,
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`
-    },
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify(body)
   });
   if (!res.ok) {
@@ -72,18 +61,11 @@ async function generateImage({ apiKey, prompt, targetW, targetH, transparent = f
   const data = await res.json();
   const b64 = data?.data?.[0]?.b64_json;
   if (!b64) throw new Error("لم يتم استلام صورة من OpenAI.");
-
-  return {
-    base64Png: b64,
-    hasNativeAlpha: Boolean(transparent),
-    estimatedCostUsd: quality === "luxury" ? 0.08 : 0.04
-  };
+  return { base64Png: b64, hasNativeAlpha: Boolean(transparent), estimatedCostUsd: quality === "luxury" ? 0.08 : 0.04 };
 }
 
 async function testKey(apiKey) {
-  const res = await fetch("https://api.openai.com/v1/models", {
-    headers: { Authorization: `Bearer ${apiKey}` }
-  });
+  const res = await fetch("https://api.openai.com/v1/models", { headers: { Authorization: `Bearer ${apiKey}` } });
   return res.ok;
 }
 

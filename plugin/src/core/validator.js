@@ -23,28 +23,26 @@ function boxesOverlap(a, b, margin = 2) {
   );
 }
 
-/**
- * فحص وتنظيف مخطط الطبقات ومنع تداخل النصوص العربية مع الشخصية الرئيسية
- */
-function validateAndSanitizeBlueprint(raw, preferredFont = "Cairo") {
+function validateAndSanitizeBlueprint(raw, preferredFont = "Cairo", brandKitOverride = null) {
   if (!raw || typeof raw !== "object") {
     throw new Error("المخطط المرجع من الذكاء الاصطناعي فارغ أو غير صالح.");
   }
 
   const rawDna = raw.brandDNA || {};
+  const kit = brandKitOverride || {};
   const brandDNA = {
-    primaryHex: sanitizeHex(rawDna.primaryHex, "#0F4C81"),
-    secondaryHex: sanitizeHex(rawDna.secondaryHex, "#F5FAFF"),
-    accentHex: sanitizeHex(rawDna.accentHex, "#E7BF4B"),
+    primaryHex: sanitizeHex(kit.primaryHex || rawDna.primaryHex, "#0F4C81"),
+    secondaryHex: sanitizeHex(kit.secondaryHex || rawDna.secondaryHex, "#F5FAFF"),
+    accentHex: sanitizeHex(kit.accentHex || rawDna.accentHex, "#E7BF4B"),
     textPrimaryHex: sanitizeHex(rawDna.textPrimaryHex, "#FFFFFF"),
     textSecondaryHex: sanitizeHex(rawDna.textSecondaryHex, "#E2ECF5"),
     lighting: String(rawDna.lighting || "Soft luxury studio key light with subtle golden rim light"),
-    mood: String(rawDna.mood || "Luxury commercial advertising agency style"),
-    recommendedArabicFont: String(rawDna.recommendedArabicFont || preferredFont || "Cairo"),
+    mood: String(kit.tone || rawDna.mood || "Luxury commercial advertising agency style"),
+    recommendedArabicFont: String(kit.arabicFont || rawDna.recommendedArabicFont || preferredFont || "Cairo"),
     fallbackArabicFont: String(rawDna.fallbackArabicFont || "Tajawal"),
     styleLockPrompt: String(
       rawDna.styleLockPrompt ||
-        "Ultra-luxury commercial studio quality, cohesive lighting and color grading, 8k, no text inside images"
+        "Ultra-luxury commercial studio quality, cohesive lighting and color grading, 8k, strictly no text inside images"
     )
   };
 
@@ -69,21 +67,16 @@ function validateAndSanitizeBlueprint(raw, preferredFont = "Cairo") {
           : "right"
     };
 
-    // تأكد من عدم خروج الصندوق عن حدود اللوحة 100%
     if (!isBg) {
-      if (layout.xPct + layout.widthPct > 98) {
-        layout.widthPct = Math.max(12, 98 - layout.xPct);
-      }
-      if (layout.yPct + layout.heightPct > 98) {
-        layout.heightPct = Math.max(6, 98 - layout.yPct);
-      }
+      if (layout.xPct + layout.widthPct > 98) layout.widthPct = Math.max(12, 98 - layout.xPct);
+      if (layout.yPct + layout.heightPct > 98) layout.heightPct = Math.max(6, 98 - layout.yPct);
     }
 
     return {
       order: clamp(item.order, 1, 30, idx + 1),
       kind,
       group: String(item.group || `${String(idx + 1).padStart(2, "0")}_Group`),
-      name: String(item.name || `Layer_${idx + 1}`).replace(/[^\w؀-ۿ\-\s]/g, "_").trim(),
+      name: String(item.name || `Layer_${idx + 1}`).replace(/[^\w\u0600-\u06FF\-\s]/g, "_").trim(),
       colorTag: VALID_COLORS.includes(item.colorTag) ? item.colorTag : "blue",
       cutout: kind === "subject" || kind === "icon" ? item.cutout !== false : Boolean(item.cutout),
       layout,
@@ -98,7 +91,7 @@ function validateAndSanitizeBlueprint(raw, preferredFont = "Cairo") {
     };
   });
 
-  // خوارزمية منع التداخل (Anti-Overlap Guard) بين الشخصية الرئيسية وكتل النصوص العربية
+  // Anti-Overlap Guard between Hero Subject & Arabic Typography
   const subjectLayer = layers.find((l) => l.kind === "subject");
   const textLayers = layers.filter((l) => l.kind === "text" || l.kind === "cta");
 
@@ -136,8 +129,63 @@ function validateAndSanitizeBlueprint(raw, preferredFont = "Cairo") {
   };
 }
 
+/**
+ * إعادة هندسة إحداثيات المخطط لمقاس جديد (Story 9:16 أو Square 1:1 أو Banner 16:9)
+ */
+function adaptBlueprintForAspect(blueprint, targetPreset) {
+  const clone = JSON.parse(JSON.stringify(blueprint));
+  let idxText = 0;
+
+  for (const layer of clone.layers) {
+    if (layer.kind === "background") {
+      layer.layout = { xPct: 0, yPct: 0, widthPct: 100, heightPct: 100, align: "center" };
+    } else if (targetPreset === "story") {
+      // Story 1080x1920: نصوص في الأعلى، شخصية في المنتصف-الأسفل، CTA في الأسفل
+      if (layer.kind === "subject") {
+        layer.layout = { xPct: 10, yPct: 42, widthPct: 80, heightPct: 44, align: "center" };
+      } else if (layer.kind === "icon") {
+        layer.layout = { xPct: 74, yPct: 6, widthPct: 20, heightPct: 12, align: "right" };
+      } else if (layer.kind === "cta") {
+        layer.layout = { xPct: 18, yPct: 88, widthPct: 64, heightPct: 7, align: "center" };
+      } else if (layer.kind === "text") {
+        const y = idxText === 0 ? 12 : 26;
+        layer.layout = { xPct: 8, yPct: y, widthPct: 84, heightPct: 13, align: "center" };
+        idxText++;
+      }
+    } else if (targetPreset === "banner") {
+      // Wide Banner 1920x1080: شخصية يمين 42%، نصوص يسار 48%
+      if (layer.kind === "subject") {
+        layer.layout = { xPct: 54, yPct: 8, widthPct: 42, heightPct: 88, align: "right" };
+      } else if (layer.kind === "icon") {
+        layer.layout = { xPct: 4, yPct: 6, widthPct: 12, heightPct: 20, align: "left" };
+      } else if (layer.kind === "cta") {
+        layer.layout = { xPct: 6, yPct: 74, widthPct: 30, heightPct: 12, align: "center" };
+      } else if (layer.kind === "text") {
+        const y = idxText === 0 ? 18 : 44;
+        layer.layout = { xPct: 6, yPct: y, widthPct: 44, heightPct: 22, align: "right" };
+        idxText++;
+      }
+    } else {
+      // Square 1080x1080
+      if (layer.kind === "subject") {
+        layer.layout = { xPct: 48, yPct: 14, widthPct: 48, heightPct: 82, align: "right" };
+      } else if (layer.kind === "icon") {
+        layer.layout = { xPct: 6, yPct: 6, widthPct: 18, heightPct: 18, align: "left" };
+      } else if (layer.kind === "cta") {
+        layer.layout = { xPct: 6, yPct: 75, widthPct: 38, heightPct: 10, align: "center" };
+      } else if (layer.kind === "text") {
+        const y = idxText === 0 ? 20 : 46;
+        layer.layout = { xPct: 5, yPct: y, widthPct: 41, heightPct: 20, align: "right" };
+        idxText++;
+      }
+    }
+  }
+  return clone;
+}
+
 module.exports = {
   validateAndSanitizeBlueprint,
+  adaptBlueprintForAspect,
   sanitizeHex,
   clamp
 };

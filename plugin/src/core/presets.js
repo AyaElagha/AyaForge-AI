@@ -82,7 +82,4 @@ function getPresetById(id) {
   return DESIGN_PRESETS.find((p) => p.id === id) || DESIGN_PRESETS[0];
 }
 
-module.exports = {
-  DESIGN_PRESETS,
-  getPresetById
-};
+module.exports = { DESIGN_PRESETS, getPresetById };

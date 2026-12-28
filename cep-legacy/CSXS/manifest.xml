@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<ExtensionManifest Version="9.0" ExtensionBundleId="com.ayaforge.ai.studio.cep" ExtensionBundleVersion="3.0.0" ExtensionBundleName="AyaForge AI Studio (Universal)" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<ExtensionManifest Version="9.0" ExtensionBundleId="com.ayaforge.ai.studio.cep" ExtensionBundleVersion="4.0.0" ExtensionBundleName="AyaForge AI Studio (Universal)" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <ExtensionList>
-    <Extension Id="com.ayaforge.ai.studio.cep.panel" Version="3.0.0" />
+    <Extension Id="com.ayaforge.ai.studio.cep.panel" Version="4.0.0" />
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList>
@@ -33,14 +33,8 @@
           <Type>Panel</Type>
           <Menu>AyaForge AI Studio</Menu>
           <Geometry>
-            <Size>
-              <Height>820</Height>
-              <Width>410</Width>
-            </Size>
-            <MinSize>
-              <Height>560</Height>
-              <Width>350</Width>
-            </MinSize>
+            <Size><Height>820</Height><Width>415</Width></Size>
+            <MinSize><Height>560</Height><Width>350</Width></MinSize>
           </Geometry>
           <Icons>
             <Icon Type="Normal">./icons/icon_light.png</Icon>

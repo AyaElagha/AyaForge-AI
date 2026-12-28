@@ -2,21 +2,17 @@ const { loadVault, PROVIDER_META } = require("../storage/vault");
 const { getPresetById } = require("./presets");
 const { validateAndSanitizeBlueprint } = require("./validator");
 const { jobQueue } = require("./jobQueue");
-
-const geminiProvider = require("../providers/gemini");
-const openaiProvider = require("../providers/openai");
-const openrouterProvider = require("../providers/openrouter");
-const falProvider = require("../providers/fal");
+const { getCachedImage, setCachedImage } = require("../storage/cache");
 
 const PROVIDERS = {
-  gemini: geminiProvider,
-  openai: openaiProvider,
-  openrouter: openrouterProvider,
-  fal: falProvider
+  gemini: require("../providers/gemini"),
+  openai: require("../providers/openai"),
+  openrouter: require("../providers/openrouter"),
+  fal: require("../providers/fal")
 };
 
 const CREATIVE_DIRECTOR_SYSTEM_PROMPT = `
-You are AyaForge AI v3.0 — an elite Arabic Creative Director, Senior Graphic Designer, and Photoshop Layer Architect.
+You are AyaForge AI v4.0 — an elite Arabic Creative Director, Senior Graphic Designer, and Photoshop Layer Architect.
 Transform even a short Arabic prompt (e.g., "أريد تصميم إعلان تبييض أسنان") into a complete, luxury agency-grade poster blueprint with authentic Arab realism, persuasive Arabic marketing copy, strict Brand DNA color/lighting consistency, and non-overlapping layout coordinates.
 
 Return ONLY valid raw JSON (no markdown fences, no extra text) strictly matching this schema:
@@ -115,7 +111,7 @@ Return ONLY valid raw JSON (no markdown fences, no extra text) strictly matching
 
 RULES:
 1. NEVER place text/letters inside image prompts. All Arabic typography belongs strictly to "text" and "cta" layers.
-2. Keep Subject on one side (e.g. xPct 46..96) and Arabic text/CTA cleanly stacked on the opposite side (xPct 5..45) with zero overlap.
+2. Keep Subject on one side and Arabic text/CTA cleanly stacked on the opposite side with zero overlap.
 3. Generate 6 to 8 cohesive layers ordered from 1 (background) to top (typography/CTA).
 `;
 
@@ -127,9 +123,7 @@ function extractJsonSafely(text) {
     .trim();
   const start = cleaned.indexOf("{");
   const end = cleaned.lastIndexOf("}");
-  if (start === -1 || end === -1) {
-    throw new Error("لم يُرجع المزود مخطط JSON صالحاً للطبقات.");
-  }
+  if (start === -1 || end === -1) throw new Error("لم يُرجع المزود مخطط JSON صالحاً.");
   return JSON.parse(cleaned.slice(start, end + 1));
 }
 
@@ -169,7 +163,7 @@ function getOrderedKeys(vault, role) {
   ];
 }
 
-async function generateCampaignBlueprint({ userIdea, presetId, customFont, canvasMeta, referenceImages = [] }) {
+async function generateCampaignBlueprint({ userIdea, presetId, customFont, canvasMeta, referenceImages = [], brandKit = null }) {
   const vault = await loadVault();
   const candidates = getOrderedKeys(vault, "architect");
   if (!candidates.length) {
@@ -177,23 +171,20 @@ async function generateCampaignBlueprint({ userIdea, presetId, customFont, canva
   }
 
   const preset = getPresetById(presetId);
-  const chosenFont = customFont && customFont !== "auto" ? customFont : preset.recommendedFont;
+  const chosenFont = (brandKit && brandKit.arabicFont) || (customFont && customFont !== "auto" ? customFont : preset.recommendedFont);
+  const kitNote = brandKit
+    ? `\nACTIVE CLIENT BRAND KIT (MUST OBEY): Brand="${brandKit.name}", Primary=${brandKit.primaryHex}, Secondary=${brandKit.secondaryHex}, Accent=${brandKit.accentHex}, Font=${brandKit.arabicFont}, Tone="${brandKit.tone}".`
+    : "";
   const refNote = referenceImages.length
-    ? `
-Attached Reference Images: ${referenceImages.length} image(s) provided — match their brand style, mood, and colors faithfully.`
+    ? `\nAttached Reference Images: ${referenceImages.length} image(s) provided — match their style and color harmony.`
     : "";
 
   const userPrompt =
-    `Canvas Dimensions: ${canvasMeta.width}x${canvasMeta.height}px (${canvasMeta.resolution} DPI)
-` +
-    `Selected Design Preset: ${preset.title} (${preset.id})
-` +
-    `Preset Art Direction: ${preset.visualDirection}
-` +
-    `Preferred Arabic Font Family: ${chosenFont} (Fallback: ${preset.fallbackFont})${refNote}
-` +
-    `User Request:
-${userIdea}`;
+    `Canvas Dimensions: ${canvasMeta.width}x${canvasMeta.height}px (${canvasMeta.resolution} DPI)\n` +
+    `Selected Design Preset: ${preset.title} (${preset.id})\n` +
+    `Preset Art Direction: ${preset.visualDirection}\n` +
+    `Preferred Arabic Font Family: ${chosenFont} (Fallback: ${preset.fallbackFont})${kitNote}${refNote}\n` +
+    `User Request:\n${userIdea}`;
 
   const errors = [];
   for (const entry of candidates) {
@@ -211,18 +202,25 @@ ${userIdea}`;
       );
       jobQueue.addEstimatedCost(result.estimatedCostUsd || 0.002);
       const parsed = extractJsonSafely(result.rawText);
-      const blueprint = validateAndSanitizeBlueprint(parsed, chosenFont);
+      const blueprint = validateAndSanitizeBlueprint(parsed, chosenFont, brandKit);
       return { blueprint, usedProvider: entry.alias };
     } catch (err) {
       if (jobQueue.isCancelled()) throw err;
       errors.push(`${entry.alias}: ${err.message}`);
     }
   }
-  throw new Error(`فشل الاتصال بجميع مفاتيح التحليل:
-${errors.join(" | ")}`);
+  throw new Error(`فشل الاتصال بجميع مفاتيح التحليل:\n${errors.join(" | ")}`);
 }
 
-async function generateLayerImage({ prompt, mode, canvasMeta, layout, brandDNA, needsCutout, quality = "draft" }) {
+async function generateLayerImage({ prompt, mode, canvasMeta, layout, brandDNA, needsCutout, quality = "draft", referenceImages = [], bypassCache = false }) {
+  const finalPrompt = buildBrandLockedPrompt(prompt, brandDNA, mode, needsCutout);
+  if (!bypassCache) {
+    const cached = getCachedImage(finalPrompt, mode, quality);
+    if (cached) {
+      return { ...cached, usedProvider: `${cached.usedProvider} (من الكاش $0)` };
+    }
+  }
+
   const vault = await loadVault();
   const candidates = getOrderedKeys(vault, "vision");
   if (!candidates.length) {
@@ -231,7 +229,6 @@ async function generateLayerImage({ prompt, mode, canvasMeta, layout, brandDNA, 
 
   const boxW = layout?.widthPct ? Math.round((canvasMeta.width * layout.widthPct) / 100) : canvasMeta.width;
   const boxH = layout?.heightPct ? Math.round((canvasMeta.height * layout.heightPct) / 100) : canvasMeta.height;
-  const finalPrompt = buildBrandLockedPrompt(prompt, brandDNA, mode, needsCutout);
   const wantTransparent = Boolean(needsCutout && mode === "render");
 
   const errors = [];
@@ -247,25 +244,27 @@ async function generateLayerImage({ prompt, mode, canvasMeta, layout, brandDNA, 
           targetH: boxH,
           transparent: wantTransparent,
           quality,
+          referenceImages,
           signal
         })
       );
       if (result && result.base64Png) {
         jobQueue.addEstimatedCost(result.estimatedCostUsd || 0.03);
-        return {
+        const payload = {
           base64Png: result.base64Png,
           hasNativeAlpha: Boolean(result.hasNativeAlpha),
           usedProvider: entry.alias,
           finalPrompt
         };
+        setCachedImage(finalPrompt, mode, quality, payload);
+        return payload;
       }
     } catch (err) {
       if (jobQueue.isCancelled()) throw err;
       errors.push(`${entry.alias}: ${err.message}`);
     }
   }
-  throw new Error(`فشل توليد الصورة من جميع مزودي الرسم:
-${errors.join(" | ")}`);
+  throw new Error(`فشل توليد الصورة من جميع مزودي الرسم:\n${errors.join(" | ")}`);
 }
 
 async function testApiKey(entry) {

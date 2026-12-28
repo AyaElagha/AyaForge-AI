@@ -1,6 +1,6 @@
 #target photoshop
 
-/* AyaForge AI Studio v3.0 — ExtendScript Host for Photoshop 2020–2026+ & Windows 8.1+ */
+/* AyaForge AI Studio v4.0 — ExtendScript Host (Photoshop 2020–2026+ & Windows 8.1+) */
 
 function ayaGetCanvasMeta() {
     if (!app.documents.length) {
@@ -30,19 +30,21 @@ function ayaHexToSolidColor(hex) {
     return c;
 }
 
+var __ayaTempBP = null;
+
 function ayaBuildStructure(jsonStr) {
     if (!app.documents.length) return JSON.stringify({ error: "لا يوجد مستند مفتوح." });
-    var bp = JSON.parse(jsonStr);
+    __ayaTempBP = JSON.parse(jsonStr);
     var doc = app.activeDocument;
     var oldUnits = app.preferences.rulerUnits;
     app.preferences.rulerUnits = Units.PIXELS;
-
-    doc.suspendHistory("AyaForge AI: Build Poster", "ayaBuildStructureInner(bp)");
+    doc.suspendHistory("AyaForge AI: Build Poster", "ayaBuildStructureInner()");
     app.preferences.rulerUnits = oldUnits;
-    return JSON.stringify({ ok: true, count: bp.layers.length });
+    return JSON.stringify({ ok: true, count: __ayaTempBP.layers.length });
 }
 
-function ayaBuildStructureInner(bp) {
+function ayaBuildStructureInner() {
+    var bp = __ayaTempBP;
     var doc = app.activeDocument;
     var rootGroup = doc.layerSets.add();
     rootGroup.name = "✦ " + (bp.projectTitle || "AyaForge Campaign");
@@ -66,16 +68,19 @@ function ayaBuildStructureInner(bp) {
                 new UnitValue((item.layout.xPct / 100) * w, "px"),
                 new UnitValue((item.layout.yPct / 100) * h, "px")
             ];
-            ti.contents = String(item.arabicText || item.name).replace(/\n/g, "\r");
+            ti.contents = String(item.arabicText || item.name).replace(/\r?\n/g, "\r");
             ti.size = new UnitValue(Math.max(18, (item.fontSizePct / 100) * h), "px");
             ti.color = ayaHexToSolidColor(item.colorHex || "#FFFFFF");
             ti.justification = item.layout.align === "center"
                 ? Justification.CENTER
                 : (item.layout.align === "left" ? Justification.LEFT : Justification.RIGHT);
-            try { ti.font = (bp.brandDNA && bp.brandDNA.recommendedArabicFont) ? bp.brandDNA.recommendedArabicFont + "-Bold" : "Tahoma-Bold"; } catch (e) {}
-        } else {
-            var layer = g.artLayers.add();
-            layer.name = item.name || ("Layer_" + (i + 1));
+            try {
+                ti.font = (bp.brandDNA && bp.brandDNA.recommendedArabicFont)
+                    ? bp.brandDNA.recommendedArabicFont + "-Bold"
+                    : "Tahoma-Bold";
+            } catch (e) {
+                try { ti.font = "Tahoma-Bold"; } catch (e2) {}
+            }
         }
     }
 }
@@ -94,7 +99,6 @@ function ayaPlaceImageFile(filePath, layerName, xPct, yPct, wPct, hPct, isBg, do
     var active = doc.activeLayer;
     if (layerName) active.name = layerName;
 
-    // Auto-Fit to bounding box
     var b = active.bounds;
     var curW = Math.max(1, b[2].as("px") - b[0].as("px"));
     var curH = Math.max(1, b[3].as("px") - b[1].as("px"));

@@ -1,9 +1,10 @@
 const { storage, shell } = require("uxp");
 
 const secureStorage = storage.secureStorage;
-const VAULT_STORAGE_KEY = "ayaforge_vault_v3";
-const LEGACY_KEYS = ["ayaforge_vault_v2", "ayaforge_vault_v1"];
-const PROMPTS_STORAGE_KEY = "ayaforge_layer_prompts_v3";
+const VAULT_STORAGE_KEY = "ayaforge_vault_v4";
+const LEGACY_KEYS = ["ayaforge_vault_v3", "ayaforge_vault_v2", "ayaforge_vault_v1"];
+const PROMPTS_STORAGE_KEY = "ayaforge_layer_prompts_v4";
+const BRAND_KITS_KEY = "ayaforge_brand_kits_v4";
 
 const PROVIDER_META = {
   gemini: {
@@ -37,7 +38,7 @@ const PROVIDER_META = {
       "<b>خطوات الحصول على مفتاح OpenRouter (مفتاح واحد لعدة نماذج):</b><br/>" +
       "1. اضغط <b>فتح صفحة المفاتيح</b> لفتح OpenRouter Keys.<br/>" +
       "2. أنشئ مفتاحاً جديداً (Create Key) وانسخه.<br/>" +
-      "3. يدعم الآن التحليل النصي وتوليد الصور عبر بوابة واحدة!"
+      "3. يدعم التحليل النصي وتوليد الصور بالصور المرجعية عبر بوابة واحدة!"
   },
   fal: {
     name: "Fal.ai (Flux)",
@@ -55,15 +56,13 @@ const PROVIDER_META = {
 function defaultVault() {
   return {
     keys: [],
-    routing: {
-      architectId: null,
-      visionId: null
-    },
+    routing: { architectId: null, visionId: null },
     settings: {
       githubRepo: "Dev-saged/AyaForge-AI",
       autoCutout: true,
       generateMasterSketch: true,
       addTextScrim: true,
+      cinematicFinish: true,
       qualityMode: "draft"
     }
   };
@@ -127,20 +126,17 @@ async function saveVault(vaultObj) {
 async function addApiKey({ provider, alias, apiKey }) {
   const cleanKey = (apiKey || "").trim();
   if (!cleanKey) throw new Error("يرجى لصق مفتاح API صالح قبل الحفظ.");
-
   const vault = await loadVault();
   const id = `${provider}_${Date.now()}`;
   const meta = PROVIDER_META[provider] || PROVIDER_META.gemini;
-  const entry = {
+  vault.keys.push({
     id,
     provider,
     alias: (alias || "").trim() || `${meta.name} #${vault.keys.length + 1}`,
     apiKey: cleanKey,
     active: true,
     createdAt: new Date().toISOString()
-  };
-
-  vault.keys.push(entry);
+  });
   if (!vault.routing.architectId && meta.supportsText) vault.routing.architectId = id;
   if (!vault.routing.visionId && meta.supportsVision) vault.routing.visionId = id;
   await saveVault(vault);
@@ -191,6 +187,42 @@ function openProviderPortal(provider) {
   openExternalUrl(meta.portal);
 }
 
+/* ==================== هويات العملاء المحفوظة (Saved Brand Kits) ==================== */
+function loadBrandKits() {
+  try {
+    const raw = localStorage.getItem(BRAND_KITS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveBrandKit(kit) {
+  const kits = loadBrandKits();
+  const entry = {
+    id: kit.id || `kit_${Date.now()}`,
+    name: (kit.name || "هوية عميل").trim(),
+    primaryHex: (kit.primaryHex || "#0F4C81").trim(),
+    secondaryHex: (kit.secondaryHex || "#F5FAFF").trim(),
+    accentHex: (kit.accentHex || "#E7BF4B").trim(),
+    arabicFont: kit.arabicFont || "Cairo",
+    tone: (kit.tone || "فخم واحترافي").trim(),
+    logo: kit.logo || null
+  };
+  const existingIdx = kits.findIndex((k) => k.id === entry.id);
+  if (existingIdx >= 0) kits[existingIdx] = entry;
+  else kits.unshift(entry);
+  localStorage.setItem(BRAND_KITS_KEY, JSON.stringify(kits.slice(0, 20)));
+  return kits;
+}
+
+function deleteBrandKit(id) {
+  const kits = loadBrandKits().filter((k) => k.id !== id);
+  localStorage.setItem(BRAND_KITS_KEY, JSON.stringify(kits));
+  return kits;
+}
+
+/* ==================== برومبتات الطبقات ==================== */
 function loadLayerPromptsMap() {
   try {
     const raw = localStorage.getItem(PROMPTS_STORAGE_KEY);
@@ -232,6 +264,9 @@ module.exports = {
   maskApiKey,
   openExternalUrl,
   openProviderPortal,
+  loadBrandKits,
+  saveBrandKit,
+  deleteBrandKit,
   saveLayerPromptEntry,
   getLayerPromptEntry
 };
