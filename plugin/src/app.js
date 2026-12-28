@@ -1,10 +1,11 @@
+const { DESIGN_PRESETS, getPresetById } = require("./core/presets");
 const {
   PROVIDER_META,
   loadVault,
   addApiKey,
   removeApiKey,
   updateRouting,
-  updateGithubRepo,
+  updateSettings,
   maskApiKey,
   openExternalUrl,
   openProviderPortal,
@@ -13,7 +14,7 @@ const {
 } = require("./storage/vault");
 
 const {
-  generateLayerBlueprint,
+  generateCampaignBlueprint,
   generateLayerImage,
   testApiKey
 } = require("./core/orchestrator");
@@ -21,8 +22,9 @@ const {
 const {
   getCanvasMeta,
   getActiveLayerInfo,
-  buildStructuredLayers,
-  placeBase64AsSmartObject,
+  buildCampaignStructure,
+  placeSmartArtwork,
+  toggleMasterSketchVisibility,
   subscribeLayerSelection
 } = require("./photoshop/layers");
 
@@ -32,9 +34,10 @@ const {
   openDownloadUrl
 } = require("./core/updater");
 
-/* ==================== حالة التطبيق ==================== */
 const state = {
+  selectedPresetId: DESIGN_PRESETS[0].id,
   blueprint: null,
+  createdRecords: [],
   activeLayer: null,
   latestUpdate: null
 };
@@ -48,10 +51,23 @@ function showToast(message, type = "info") {
   clearTimeout(showToast._t);
   showToast._t = setTimeout(() => {
     bar.className = "toast-bar";
-  }, 4500);
+  }, 5000);
 }
 
-/* ==================== التنقل بين التبويبات ==================== */
+function setProgress(visible, text = "", pct = 0) {
+  const wrap = $("progressWrap");
+  if (!visible) {
+    wrap.classList.remove("show");
+    return;
+  }
+  wrap.classList.add("show");
+  $("progressText").textContent = text;
+  const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+  $("progressPct").textContent = `${clamped}%`;
+  $("progressFill").style.width = `${clamped}%`;
+}
+
+/* ==================== التنقل وشاشة الإهداء ==================== */
 function initTabs() {
   const buttons = document.querySelectorAll(".tab-btn");
   buttons.forEach((btn) => {
@@ -68,67 +84,206 @@ function initTabs() {
   });
 }
 
-/* ==================== شاشة الإهداء ==================== */
 function initDedication() {
   const splash = $("dedicationSplash");
-  $("btnEnterStudio").addEventListener("click", () => {
-    splash.classList.add("hidden");
-  });
-  $("btnShowDedication").addEventListener("click", () => {
-    splash.classList.remove("hidden");
-  });
+  $("btnEnterStudio").addEventListener("click", () => splash.classList.add("hidden"));
+  $("btnShowDedication").addEventListener("click", () => splash.classList.remove("hidden"));
 }
 
-/* ==================== قراءة أبعاد اللوحة ==================== */
 function refreshCanvasBadge() {
   const badge = $("canvasSizeBadge");
   try {
     const meta = getCanvasMeta();
     badge.textContent = `${meta.width}×${meta.height} px`;
   } catch {
-    badge.textContent = "لا يوجد مستند مفتوح";
+    badge.textContent = "افتح ملف Photoshop";
   }
 }
 
-/* ==================== تبويب المعماري ==================== */
+/* ==================== شبكة الأنماط السريعة (Presets) ==================== */
+function renderPresetsGrid() {
+  const grid = $("presetsGrid");
+  grid.innerHTML = "";
+  DESIGN_PRESETS.forEach((preset) => {
+    const card = document.createElement("div");
+    card.className = `preset-card ${preset.id === state.selectedPresetId ? "active" : ""}`;
+    card.innerHTML = `
+      <span class="preset-title">${preset.title}</span>
+      <span class="preset-sub">${preset.subtitle}</span>
+    `;
+    card.addEventListener("click", () => {
+      state.selectedPresetId = preset.id;
+      renderPresetsGrid();
+      showToast(`تم تفعيل نمط: ${preset.title} (الخط المقترح: ${preset.recommendedFont})`, "info");
+    });
+    grid.appendChild(card);
+  });
+}
+
+/* ==================== عرض الهوية البصرية وخريطة الطبقات ==================== */
+function renderBrandDNA() {
+  const card = $("brandDnaCard");
+  if (!state.blueprint || !state.blueprint.brandDNA) {
+    card.style.display = "none";
+    return;
+  }
+  const dna = state.blueprint.brandDNA;
+  card.style.display = "block";
+  $("dnaFontBadge").textContent = dna.recommendedArabicFont || "Cairo";
+  $("creativeBriefBox").textContent =
+    state.blueprint.creativeBriefArabic || "تم تحليل الفكرة وتصميم هوية بصرية متكاملة.";
+  $("dnaLightingText").textContent = `الإضاءة والمزاج: ${dna.lighting || dna.mood || "إضاءة استوديو فخمة"}`;
+
+  const swatches = $("dnaSwatches");
+  swatches.innerHTML = "";
+  const colors = [
+    { label: "أساسي", hex: dna.primaryHex || "#0F4C81" },
+    { label: "ثانوي", hex: dna.secondaryHex || "#F5FAFF" },
+    { label: "ذهبي/بارز", hex: dna.accentHex || "#E6BE4C" }
+  ];
+  colors.forEach((c) => {
+    const el = document.createElement("div");
+    el.className = "swatch-item";
+    el.innerHTML = `<span class="swatch-dot" style="background:${c.hex};"></span><span>${c.label} (${c.hex})</span>`;
+    swatches.appendChild(el);
+  });
+}
+
+function getKindMeta(kind) {
+  switch (kind) {
+    case "background":
+      return { label: "خلفية", badgeClass: "", cardClass: "" };
+    case "subject":
+      return { label: "شخصية/عنصر مفرّغ", badgeClass: "green", cardClass: "kind-subject" };
+    case "icon":
+      return { label: "أيقونة 3D مفرّغة", badgeClass: "purple", cardClass: "kind-cta" };
+    case "text":
+      return { label: "نص عربي أصلي", badgeClass: "cyan", cardClass: "kind-text" };
+    case "cta":
+      return { label: "زر حجز CTA", badgeClass: "purple", cardClass: "kind-cta" };
+    default:
+      return { label: "مؤثرات VFX", badgeClass: "", cardClass: "" };
+  }
+}
+
 function renderBlueprintPreview() {
   const container = $("blueprintPreview");
-  const btnOnly = $("btnBuildLayersOnly");
-  const btnSketch = $("btnBuildAndSketch");
+  const btnOnly = $("btnBuildStructureOnly");
+  const btnFull = $("btnBuildFullCampaign");
 
   if (!state.blueprint || !state.blueprint.layers || !state.blueprint.layers.length) {
-    container.innerHTML = `<div class="empty-hint">أدخل فكرتك واضغط «تحليل وهندسة الطبقات» لعرض شجرة الطبقات هنا.</div>`;
+    container.innerHTML = `<div class="empty-hint">اكتب فكرتك واضغط «تحليل وهندسة البوستر» لعرض خريطة الطبقات هنا.</div>`;
     btnOnly.disabled = true;
-    btnSketch.disabled = true;
+    btnFull.disabled = true;
     return;
   }
 
   btnOnly.disabled = false;
-  btnSketch.disabled = false;
-
+  btnFull.disabled = false;
   container.innerHTML = "";
+
   state.blueprint.layers.forEach((layer, idx) => {
+    const km = getKindMeta(layer.kind);
+    const isTextLike = layer.kind === "text" || layer.kind === "cta";
+    const loc = layer.layout
+      ? `X:${layer.layout.xPct}% Y:${layer.layout.yPct}% (${layer.layout.widthPct}%×${layer.layout.heightPct}%)`
+      : "100%";
+
+    const previewText = isTextLike
+      ? `<b>النص العربي:</b> ${layer.arabicText || ""}`
+      : `<b>البرومبت:</b> ${(layer.renderPrompt || layer.sketchPrompt || "").slice(0, 105)}...`;
+
     const el = document.createElement("div");
-    el.className = "blueprint-item";
+    el.className = `blueprint-item ${km.cardClass}`;
     el.innerHTML = `
       <div class="blueprint-item-header">
         <strong>${idx + 1}. ${layer.name}</strong>
         <div class="row-gap">
-          <span class="item-badge">${layer.group || "Layer"}</span>
+          <span class="item-badge ${km.badgeClass}">${km.label}</span>
           <button class="btn-danger-sm" data-del-idx="${idx}">حذف</button>
         </div>
       </div>
-      <div class="item-sub"><b>سكتش:</b> ${(layer.sketchPrompt || "").slice(0, 95)}...</div>
+      <div class="item-sub" style="margin-bottom:5px;">${previewText}</div>
+      <div class="row-gap" style="justify-content:space-between;">
+        <span class="item-sub" style="font-size:10px;">الموقع: ${loc}</span>
+        ${
+          !isTextLike
+            ? `<button class="btn-outline-3d btn-sm" data-gen-single="${idx}">توليد هذه الطبقة فقط</button>`
+            : `<span class="item-badge cyan">خط ${state.blueprint.brandDNA?.recommendedArabicFont || "Cairo"}</span>`
+        }
+      </div>
     `;
+
     el.querySelector("[data-del-idx]").addEventListener("click", () => {
       state.blueprint.layers.splice(idx, 1);
       renderBlueprintPreview();
     });
+
+    const singleBtn = el.querySelector("[data-gen-single]");
+    if (singleBtn) {
+      singleBtn.addEventListener("click", () => generateSingleBlueprintLayer(idx, singleBtn));
+    }
+
     container.appendChild(el);
   });
 }
 
+async function generateSingleBlueprintLayer(idx, buttonEl) {
+  const item = state.blueprint?.layers?.[idx];
+  if (!item) return;
+  let canvasMeta;
+  try {
+    canvasMeta = getCanvasMeta();
+  } catch (err) {
+    return showToast(err.message, "error");
+  }
+
+  const orig = buttonEl.textContent;
+  buttonEl.disabled = true;
+  buttonEl.textContent = "جاري التوليد...";
+
+  try {
+    const autoCutout = $("chkAutoCutout").checked && Boolean(item.cutout);
+    const { base64Png, hasNativeAlpha, usedProvider } = await generateLayerImage({
+      prompt: item.renderPrompt || item.sketchPrompt,
+      mode: "render",
+      canvasMeta,
+      layout: item.layout,
+      brandDNA: state.blueprint.brandDNA,
+      needsCutout: autoCutout
+    });
+
+    const record = state.createdRecords.find((r) => r.item.name === item.name);
+    await placeSmartArtwork({
+      base64Png,
+      layerName: `${String(item.order || idx + 1).padStart(2, "0")}_${item.name}`,
+      colorTag: item.colorTag,
+      layout: item.layout,
+      isBackground: item.kind === "background",
+      applyCutout: autoCutout && !hasNativeAlpha,
+      targetLayerId: record?.layerId || null,
+      promptData: {
+        kind: item.kind,
+        sketchPrompt: item.sketchPrompt,
+        renderPrompt: item.renderPrompt,
+        brandDNA: state.blueprint.brandDNA,
+        layout: item.layout,
+        cutout: autoCutout
+      }
+    });
+    showToast(`تم توليد وتركيب (${item.name}) عبر ${usedProvider} ✦`, "success");
+  } catch (err) {
+    showToast(err.message, "error");
+  } finally {
+    buttonEl.disabled = false;
+    buttonEl.textContent = orig;
+  }
+}
+
+/* ==================== منطق تبويب المعماري ==================== */
 function initArchitect() {
+  renderPresetsGrid();
+
   document.querySelectorAll(".seq-chip").forEach((chip) => {
     chip.addEventListener("click", () => {
       const input = $("ideaInput");
@@ -138,25 +293,39 @@ function initArchitect() {
     });
   });
 
+  $("btnFillExample").addEventListener("click", () => {
+    const preset = getPresetById(state.selectedPresetId);
+    $("ideaInput").value = preset.exampleIdea;
+    showToast(`تم إدراج مثال جاهز لنمط: ${preset.title}`, "info");
+  });
+
   $("btnAddManualLayer").addEventListener("click", () => {
     if (!state.blueprint) {
-      state.blueprint = { projectTitle: "AyaForge Custom", globalStyle: $("styleSelect").value, layers: [] };
+      state.blueprint = {
+        projectTitle: "AyaForge Custom Poster",
+        brandDNA: { recommendedArabicFont: "Cairo", primaryHex: "#0F4C81", accentHex: "#E6BE4C" },
+        layers: []
+      };
     }
     const nextOrder = state.blueprint.layers.length + 1;
     state.blueprint.layers.push({
       order: nextOrder,
-      group: `0${Math.min(6, nextOrder)}_Custom`,
-      name: `Custom_Layer_${nextOrder}`,
+      kind: "icon",
+      group: "03_3D_Icons_VFX",
+      name: `Custom_Element_${nextOrder}`,
       colorTag: "violet",
-      sketchPrompt: "Clean line-art design element matching the scene composition",
-      renderPrompt: "Detailed luxury render matching the scene lighting and materials"
+      cutout: true,
+      layout: { xPct: 10, yPct: 10, widthPct: 30, heightPct: 30, align: "center" },
+      sketchPrompt: "Clean line-art accent element isolated on white background",
+      renderPrompt: "Luxury 3D glossy accent element matching the brand identity"
     });
+    renderBrandDNA();
     renderBlueprintPreview();
   });
 
   $("btnAnalyze").addEventListener("click", async () => {
     const idea = $("ideaInput").value.trim();
-    if (!idea) return showToast("اكتب وصف الفكرة أو الشخصية أولاً.", "error");
+    if (!idea) return showToast("اكتب فكرتك أولاً (أو اضغط «مثال جاهز»).", "error");
 
     let canvasMeta;
     try {
@@ -167,62 +336,145 @@ function initArchitect() {
 
     const btn = $("btnAnalyze");
     btn.disabled = true;
-    btn.textContent = "جاري التحليل وهندسة الطبقات...";
+    btn.textContent = "جاري تشغيل المدير الإبداعي وهندسة الطبقات...";
+    setProgress(true, "تحليل الفكرة وتوليد الهوية البصرية والنصوص العربية...", 35);
+
     try {
-      const style = $("styleSelect").value;
-      const { blueprint, usedProvider } = await generateLayerBlueprint(idea, style, canvasMeta);
+      const fontPref = $("arabicFontSelect").value;
+      const { blueprint, usedProvider } = await generateCampaignBlueprint(
+        idea,
+        state.selectedPresetId,
+        fontPref,
+        canvasMeta
+      );
       state.blueprint = blueprint;
+      state.createdRecords = [];
+      renderBrandDNA();
       renderBlueprintPreview();
-      showToast(`تم بناء مخطط (${blueprint.layers.length} طبقات) عبر ${usedProvider} ✦`, "success");
+      setProgress(true, "اكتملت هندسة التصميم بنجاح!", 100);
+      setTimeout(() => setProgress(false), 1200);
+      showToast(`تم بناء خطة إبداعية (${blueprint.layers.length} طبقات + هوية بصرية) عبر ${usedProvider} ✦`, "success");
     } catch (err) {
+      setProgress(false);
       showToast(err.message, "error");
     } finally {
       btn.disabled = false;
-      btn.textContent = "✦ تحليل وهندسة الطبقات ذكياً";
+      btn.textContent = "✦ تحليل وهندسة البوستر بالذكاء الاصطناعي";
     }
   });
 
-  $("btnBuildLayersOnly").addEventListener("click", async () => {
+  $("btnBuildStructureOnly").addEventListener("click", async () => {
     if (!state.blueprint) return;
     try {
-      const records = await buildStructuredLayers(state.blueprint);
-      showToast(`تم إنشاء ${records.length} طبقة منظمة ومربوطة بالبرومبتات في Photoshop ✦`, "success");
+      state.createdRecords = await buildCampaignStructure(state.blueprint);
+      showToast(`تم بناء ${state.createdRecords.length} طبقة منظمة (مع النصوص العربية والأزرار) في Photoshop ✦`, "success");
       syncActiveLayerUI();
     } catch (err) {
       showToast(err.message, "error");
     }
   });
 
-  $("btnBuildAndSketch").addEventListener("click", async () => {
+  $("btnBuildFullCampaign").addEventListener("click", async () => {
     if (!state.blueprint) return;
-    const btn = $("btnBuildAndSketch");
+    const btn = $("btnBuildFullCampaign");
     btn.disabled = true;
+
     try {
       const canvasMeta = getCanvasMeta();
-      await buildStructuredLayers(state.blueprint);
-      let successCount = 0;
-      for (const item of state.blueprint.layers) {
-        btn.textContent = `جاري رسم سكتش: ${item.name}...`;
-        const { base64Png } = await generateLayerImage(item.sketchPrompt, "sketch", canvasMeta);
-        await placeBase64AsSmartObject(base64Png, `Sketch_${item.name}`, item.colorTag, {
-          sketchPrompt: item.sketchPrompt,
-          renderPrompt: item.renderPrompt,
-          group: item.group
+      const doSketch = $("chkMasterSketch").checked;
+      const doCutout = $("chkAutoCutout").checked;
+      const imageLayers = state.blueprint.layers.filter((l) => l.kind !== "text" && l.kind !== "cta");
+      const totalSteps = imageLayers.length + (doSketch ? 2 : 1);
+      let currentStep = 0;
+
+      // 1. بناء هيكل المجموعات والنصوص العربية الأصلية وأزرار CTA
+      currentStep++;
+      setProgress(true, "1/ بناء المجموعات والنصوص العربية الأصلية وأزرار CTA...", (currentStep / totalSteps) * 100);
+      state.createdRecords = await buildCampaignStructure(state.blueprint);
+
+      // 2. توليد وتركيب وتفريغ كل طبقة مصورة في مكانها الصحيح
+      for (const item of imageLayers) {
+        currentStep++;
+        setProgress(
+          true,
+          `جاري توليد وتركيب: ${item.name}...`,
+          (currentStep / totalSteps) * 100
+        );
+        const needCut = doCutout && Boolean(item.cutout);
+        const { base64Png, hasNativeAlpha } = await generateLayerImage({
+          prompt: item.renderPrompt || item.sketchPrompt,
+          mode: "render",
+          canvasMeta,
+          layout: item.layout,
+          brandDNA: state.blueprint.brandDNA,
+          needsCutout: needCut
         });
-        successCount++;
+
+        const rec = state.createdRecords.find((r) => r.item.name === item.name);
+        await placeSmartArtwork({
+          base64Png,
+          layerName: `${String(item.order || 1).padStart(2, "0")}_${item.name}`,
+          colorTag: item.colorTag,
+          layout: item.layout,
+          isBackground: item.kind === "background",
+          applyCutout: needCut && !hasNativeAlpha,
+          targetLayerId: rec?.layerId || null,
+          promptData: {
+            kind: item.kind,
+            sketchPrompt: item.sketchPrompt,
+            renderPrompt: item.renderPrompt,
+            brandDNA: state.blueprint.brandDNA,
+            layout: item.layout,
+            cutout: needCut
+          }
+        });
       }
-      showToast(`تم بناء الهيكل وتوليد ${successCount} سكتش كـ Smart Objects بنجاح ✦`, "success");
+
+      // 3. توليد طبقة الاسكتش المرجعية في الأعلى (قابلة للإخفاء بضغطة زر)
+      if (doSketch && state.blueprint.masterSketchPrompt) {
+        currentStep++;
+        setProgress(true, "توليد طبقة الاسكتش المرجعية للمطابقة...", (currentStep / totalSteps) * 100);
+        const { base64Png } = await generateLayerImage({
+          prompt: state.blueprint.masterSketchPrompt,
+          mode: "master_sketch",
+          canvasMeta,
+          layout: { xPct: 0, yPct: 0, widthPct: 100, heightPct: 100 },
+          brandDNA: state.blueprint.brandDNA,
+          needsCutout: false
+        });
+        await placeSmartArtwork({
+          base64Png,
+          isMasterSketch: true,
+          layout: { xPct: 0, yPct: 0, widthPct: 100, heightPct: 100 }
+        });
+      }
+
+      setProgress(true, "اكتمل بناء التصميم الفخم بنجاح ✦", 100);
+      setTimeout(() => setProgress(false), 1800);
+      showToast("اكتمل التصميم بالكامل! اضغط «إخفاء الاسكتش» لمشاهدة النتيجة النهائية ✦", "success");
       syncActiveLayerUI();
     } catch (err) {
+      setProgress(false);
       showToast(err.message, "error");
     } finally {
       btn.disabled = false;
-      btn.textContent = "بناء + توليد السكتشات";
+    }
+  });
+
+  $("btnToggleMasterSketch").addEventListener("click", async () => {
+    try {
+      const visible = await toggleMasterSketchVisibility();
+      showToast(
+        visible ? "تم إظهار طبقة الاسكتش المرجعية للمراجعة." : "تم إخفاء طبقة الاسكتش — يظهر التصميم النهائي الفخم ✦",
+        "success"
+      );
+    } catch (err) {
+      showToast(err.message, "error");
     }
   });
 }
 
-/* ==================== تبويب الطبقات ==================== */
+/* ==================== تبويب مفتّش الطبقات ==================== */
 function syncActiveLayerUI() {
   const info = getActiveLayerInfo();
   state.activeLayer = info;
@@ -234,25 +486,29 @@ function syncActiveLayerUI() {
   const saved = getLayerPromptEntry(info.docId, info.layerId);
   $("layerSketchPrompt").value = saved?.sketchPrompt || "";
   $("layerRenderPrompt").value = saved?.renderPrompt || "";
+  $("chkLayerCutout").checked = Boolean(saved?.cutout);
 }
 
 function initInspector() {
   $("btnSyncLayer").addEventListener("click", () => {
     syncActiveLayerUI();
-    showToast("تمت مزامنة الطبقة النشطة.", "info");
+    showToast("تمت مزامنة بيانات الطبقة النشطة.", "info");
   });
 
   $("btnSaveLayerPrompts").addEventListener("click", () => {
     const info = getActiveLayerInfo();
     if (!info) return showToast("اختر طبقة داخل Photoshop أولاً.", "error");
+    const existing = getLayerPromptEntry(info.docId, info.layerId) || {};
     saveLayerPromptEntry(info.docId, info.layerId, {
+      ...existing,
       sketchPrompt: $("layerSketchPrompt").value.trim(),
-      renderPrompt: $("layerRenderPrompt").value.trim()
+      renderPrompt: $("layerRenderPrompt").value.trim(),
+      cutout: $("chkLayerCutout").checked
     });
-    showToast(`تم ربط البرومبتات بالطبقة (${info.name}) بنجاح ✦`, "success");
+    showToast(`تم حفظ برومبتات الطبقة (${info.name}) بنجاح ✦`, "success");
   });
 
-  async function runLayerGen(mode) {
+  async function runActiveLayerGen(mode) {
     const info = getActiveLayerInfo();
     if (!info) return showToast("اختر طبقة داخل Photoshop أولاً.", "error");
     const prompt =
@@ -262,29 +518,50 @@ function initInspector() {
     if (!prompt) return showToast("اكتب برومبت الطبقة أولاً.", "error");
 
     const btn = mode === "sketch" ? $("btnGenLayerSketch") : $("btnGenLayerRender");
-    const originalText = btn.textContent;
+    const orig = btn.textContent;
     btn.disabled = true;
-    btn.textContent = "جاري التوليد السحابي...";
+    btn.textContent = "جاري التوليد...";
 
     try {
       const canvasMeta = getCanvasMeta();
-      const { base64Png, usedProvider } = await generateLayerImage(prompt, mode, canvasMeta);
-      const prefix = mode === "sketch" ? "Sketch" : "Render";
-      await placeBase64AsSmartObject(base64Png, `${prefix}_${info.name}`, mode === "sketch" ? "blue" : "yellowColor", {
-        sketchPrompt: $("layerSketchPrompt").value.trim(),
-        renderPrompt: $("layerRenderPrompt").value.trim()
+      const saved = getLayerPromptEntry(info.docId, info.layerId) || {};
+      const needCut = mode === "render" && $("chkLayerCutout").checked;
+      const { base64Png, hasNativeAlpha, usedProvider } = await generateLayerImage({
+        prompt,
+        mode,
+        canvasMeta,
+        layout: saved.layout || null,
+        brandDNA: saved.brandDNA || state.blueprint?.brandDNA || null,
+        needsCutout: needCut
       });
-      showToast(`تم توليد وإدراج الطبقة عبر ${usedProvider} كـ Smart Object ✦`, "success");
+
+      const prefix = mode === "sketch" ? "Sketch" : "Render";
+      await placeSmartArtwork({
+        base64Png,
+        layerName: `${prefix}_${info.name}`,
+        colorTag: mode === "sketch" ? "blue" : "green",
+        layout: saved.layout || null,
+        isBackground: saved.kind === "background",
+        applyCutout: needCut && !hasNativeAlpha,
+        targetLayerId: info.layerId,
+        promptData: {
+          ...saved,
+          sketchPrompt: $("layerSketchPrompt").value.trim(),
+          renderPrompt: $("layerRenderPrompt").value.trim(),
+          cutout: $("chkLayerCutout").checked
+        }
+      });
+      showToast(`تم توليد وتركيب الطبقة عبر ${usedProvider} كـ Smart Object ✦`, "success");
     } catch (err) {
       showToast(err.message, "error");
     } finally {
       btn.disabled = false;
-      btn.textContent = originalText;
+      btn.textContent = orig;
     }
   }
 
-  $("btnGenLayerSketch").addEventListener("click", () => runLayerGen("sketch"));
-  $("btnGenLayerRender").addEventListener("click", () => runLayerGen("render"));
+  $("btnGenLayerSketch").addEventListener("click", () => runActiveLayerGen("sketch"));
+  $("btnGenLayerRender").addEventListener("click", () => runActiveLayerGen("render"));
 
   subscribeLayerSelection(() => {
     refreshCanvasBadge();
@@ -296,6 +573,8 @@ function initInspector() {
 async function renderVaultUI() {
   const vault = await loadVault();
   $("githubRepoInput").value = vault.settings.githubRepo || "Dev-saged/AyaForge-AI";
+  $("chkAutoCutout").checked = vault.settings.autoCutout !== false;
+  $("chkMasterSketch").checked = vault.settings.generateMasterSketch !== false;
 
   const archSelect = $("roleArchitectKey");
   const visSelect = $("roleVisionKey");
@@ -357,7 +636,7 @@ async function renderVaultUI() {
       b.textContent = "جاري الفحص...";
       const ok = await testApiKey(entry);
       b.textContent = ok ? "متصل ✓" : "فشل ✕";
-      showToast(ok ? `المفتاح (${entry.alias}) يعمل بنجاح ✦` : `تعذر التحقق من المفتاح (${entry.alias}).`, ok ? "success" : "error");
+      showToast(ok ? `المفتاح (${entry.alias}) متصل ويعمل بنجاح ✦` : `تعذر التحقق من المفتاح (${entry.alias}).`, ok ? "success" : "error");
     });
 
     card.querySelector("[data-del-id]").addEventListener("click", async () => {
@@ -393,7 +672,7 @@ function initVault() {
       $("keyAlias").value = "";
       $("apiKeyInput").value = "";
       await renderVaultUI();
-      showToast("تم حفظ وتشفير المفتاح في الخزنة بنجاح ✦", "success");
+      showToast("تم حفظ وتشفير المفتاح بنجاح ✦", "success");
     } catch (err) {
       showToast(err.message, "error");
     }
@@ -405,18 +684,25 @@ function initVault() {
   });
 }
 
-/* ==================== تبويب الإعدادات والتحديثات ==================== */
+/* ==================== الإعدادات والتحديثات ==================== */
 function initSettingsAndUpdates() {
   $("appVersionBadge").textContent = `v${CURRENT_VERSION}`;
 
-  $("btnOpenGithub").addEventListener("click", async () => {
+  $("chkAutoCutout").addEventListener("change", () => {
+    updateSettings({ autoCutout: $("chkAutoCutout").checked });
+  });
+  $("chkMasterSketch").addEventListener("change", () => {
+    updateSettings({ generateMasterSketch: $("chkMasterSketch").checked });
+  });
+
+  $("btnOpenGithub").addEventListener("click", () => {
     const repo = $("githubRepoInput").value.trim() || "Dev-saged/AyaForge-AI";
     openExternalUrl(`https://github.com/${repo}`);
   });
 
   $("btnCheckUpdate").addEventListener("click", async () => {
     const repo = $("githubRepoInput").value.trim() || "Dev-saged/AyaForge-AI";
-    await updateGithubRepo(repo);
+    await updateSettings({ githubRepo: repo });
 
     const btn = $("btnCheckUpdate");
     btn.disabled = true;
@@ -429,7 +715,7 @@ function initSettingsAndUpdates() {
       notesBox.textContent = info.notes;
 
       if (info.hasUpdate) {
-        $("updateStatusText").innerHTML = `تحديث جديد متاح: <b style="color:#46d39a;">v${info.latestVersion}</b> (الحالي v${CURRENT_VERSION})`;
+        $("updateStatusText").innerHTML = `تحديث جديد متاح: <b style="color:#42d69c;">v${info.latestVersion}</b> (الحالي v${CURRENT_VERSION})`;
         $("updateDownloadRow").style.display = "flex";
         showToast(`يتوفر إصدار جديد v${info.latestVersion} جاهز للتحميل ✦`, "success");
       } else {
@@ -454,7 +740,6 @@ function initSettingsAndUpdates() {
   });
 }
 
-/* ==================== الإقلاع ==================== */
 async function bootstrap() {
   initDedication();
   initTabs();

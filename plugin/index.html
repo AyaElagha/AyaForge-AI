@@ -3,23 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AyaForge AI Studio</title>
+  <title>AyaForge AI Studio v2.0</title>
   <link rel="stylesheet" href="styles/aya-3d.css" />
 </head>
 <body>
 
-  <!-- شاشة الإهداء الافتتاحية -->
+  <!-- شاشة الإهداء الافتتاحية الفخمة -->
   <div id="dedicationSplash" class="dedication-overlay">
     <div class="dedication-card">
       <div class="dedication-emblem">✦</div>
       <h1 class="dedication-brand">AyaForge AI Studio</h1>
+      <div class="dedication-edition">الإصدار الاحترافي v2.0 • المحركات الخمسة الذكية</div>
       <div class="dedication-divider"></div>
       <div class="dedication-text">
         إهداء إلى زوجتي العزيزة<br />
         المهندسة آية ناصر كامل الأغا
       </div>
-      <div class="dedication-dev">تطوير: المهندس ساجد العبادلة</div>
-      <button id="btnEnterStudio" class="btn-gold-3d">دخول إلى الاستوديو ✦</button>
+      <div class="dedication-dev">تطوير وهندسة: المهندس ساجد العبادلة</div>
+      <button id="btnEnterStudio" class="btn-gold-3d">دخول إلى الاستوديو الفخم ✦</button>
     </div>
   </div>
 
@@ -29,16 +30,27 @@
       <div class="brand-dot">✦</div>
       <div>
         <div class="brand-title">AyaForge AI</div>
-        <span class="brand-sub">استوديو التصميم السحابي الطبقي</span>
+        <span class="brand-sub">المدير الإبداعي وهندسة الطبقات السحابية</span>
       </div>
     </div>
-    <span class="version-pill" id="appVersionBadge">v1.0.0</span>
+    <div class="header-badges">
+      <span class="version-pill" id="appVersionBadge">v2.0.0</span>
+    </div>
   </header>
 
-  <!-- شريط الإشعارات -->
+  <!-- شريط الإشعارات والتقدم -->
   <div id="toastBar" class="toast-bar"></div>
+  <div id="progressWrap" class="progress-wrap">
+    <div class="progress-label">
+      <span id="progressText">جاري التنفيذ...</span>
+      <span id="progressPct">0%</span>
+    </div>
+    <div class="progress-track">
+      <div id="progressFill" class="progress-fill"></div>
+    </div>
+  </div>
 
-  <!-- التبويبات -->
+  <!-- شريط التبويبات -->
   <nav class="nav-tabs">
     <button class="tab-btn active" data-tab="architect">المعماري</button>
     <button class="tab-btn" data-tab="inspector">الطبقات</button>
@@ -46,80 +58,119 @@
     <button class="tab-btn" data-tab="settings">الإعدادات</button>
   </nav>
 
-  <!-- ==================== 1. تبويب المعماري ==================== -->
+  <!-- ==================== 1. تبويب المعماري الإبداعي ==================== -->
   <section id="tab-architect" class="tab-panel active">
     <div class="card-3d gold-accent">
       <h3 class="card-title">
-        <span>1. فكرة التصميم والمفاتيح التسلسلية</span>
+        <span>1. اختر النمط السريع (Quick Presets)</span>
         <span class="item-badge" id="canvasSizeBadge">جاري القراءة...</span>
       </h3>
 
-      <div class="chip-row">
-        <span class="seq-chip" data-tag="[01:BG] ">+ 01 خلفية</span>
-        <span class="seq-chip" data-tag="[02:POSE] ">+ 02 وضعية</span>
-        <span class="seq-chip" data-tag="[03:BASE] ">+ 03 جسم</span>
-        <span class="seq-chip" data-tag="[04:OUTFIT] ">+ 04 أزياء</span>
-        <span class="seq-chip" data-tag="[05:PROPS] ">+ 05 عناصر</span>
-        <span class="seq-chip" data-tag="[06:VFX] ">+ 06 إضاءة</span>
-      </div>
+      <div id="presetsGrid" class="presets-grid"></div>
 
-      <label class="field-label" for="styleSelect">النمط الفني للتصميم:</label>
-      <select id="styleSelect">
-        <option value="Luxury Concept Art">كونسبت آرت فخم (Luxury Concept Art)</option>
-        <option value="Photorealistic Studio">واقعي استوديو (Photorealistic)</option>
-        <option value="3D Stylized Luxury">ثلاثي الأبعاد عصري (3D Stylized)</option>
-        <option value="Clean Vector Illustration">فيكتور نظيف (Clean Vector)</option>
-        <option value="Anime Cinematic">أنمي سينمائي (Anime Cinematic)</option>
-        <option value="Architectural & Product">منتجات ومعماري (Product & Arch)</option>
+      <label class="field-label" for="arabicFontSelect">الخط العربي المعتمد للتصميم:</label>
+      <select id="arabicFontSelect">
+        <option value="auto">اختيار ذكي تلقائي حسب نوع التصميم (موصى به)</option>
+        <option value="Cairo">Cairo — عصري فخم (طبي، تقني، سوشيال ميديا)</option>
+        <option value="Tajawal">Tajawal — ناعم وواضح (مطاعم، عروض، خدمات)</option>
+        <option value="IBM Plex Sans Arabic">IBM Plex Sans Arabic — رسمي ومعماري (عقارات، شركات)</option>
+        <option value="Almarai">Almarai — إعلاني قوي وبارز</option>
+        <option value="Amiri">Amiri — كلاسيكي ملكي (عطور، فعاليات، فخامة)</option>
+        <option value="Aref Ruqaa">Aref Ruqaa — خط رقعة فني (شخصيات، تراث)</option>
       </select>
 
-      <label class="field-label" for="ideaInput">وصف الفكرة أو الشخصية:</label>
-      <textarea id="ideaInput" rows="4" placeholder="مثال: [01:BG] قصر أندلسي عند الغروب [02:POSE] محارب يقف بشموخ [04:OUTFIT] عباءة مزخرفة بالذهب [06:VFX] إضاءة سينمائية دافئة..."></textarea>
+      <div class="chip-row">
+        <span class="seq-chip" data-tag="[01:BG] ">+ خلفية</span>
+        <span class="seq-chip" data-tag="[02:SUBJECT] ">+ شخصية</span>
+        <span class="seq-chip" data-tag="[03:ICONS] ">+ أيقونات 3D</span>
+        <span class="seq-chip" data-tag="[04:TEXT] ">+ نص عربي</span>
+        <span class="seq-chip" data-tag="[05:CTA] ">+ زر حجز</span>
+      </div>
 
-      <button id="btnAnalyze" class="btn-gold-3d">✦ تحليل وهندسة الطبقات ذكياً</button>
+      <label class="field-label" for="ideaInput">اكتب فكرتك (حتى لو بجملة قصيرة مثل: أريد تصميم إعلان تبييض أسنان):</label>
+      <textarea id="ideaInput" rows="3" placeholder="مثال: أريد تصميم إعلان تبييض أسنان احترافي في عيادة فخمة بشخصية عربية حقيقية..."></textarea>
+
+      <div class="row-gap">
+        <button id="btnFillExample" class="btn-outline-3d btn-sm">مثال جاهز</button>
+        <button id="btnAnalyze" class="btn-gold-3d flex-1">✦ تحليل وهندسة البوستر بالذكاء الاصطناعي</button>
+      </div>
     </div>
 
+    <!-- بطاقة الهوية البصرية المولدة (Brand DNA) -->
+    <div id="brandDnaCard" class="card-3d" style="display:none;">
+      <h3 class="card-title">
+        <span>2. الهوية البصرية الموحّدة (Brand DNA)</span>
+        <span class="item-badge cyan" id="dnaFontBadge">Cairo</span>
+      </h3>
+      <div id="creativeBriefBox" class="guide-box"></div>
+      <div class="brand-dna-box">
+        <div class="item-sub" id="dnaLightingText"></div>
+        <div id="dnaSwatches" class="swatch-row"></div>
+      </div>
+    </div>
+
+    <!-- المخطط الهيكلي والتحكم بالتنفيذ -->
     <div class="card-3d">
       <h3 class="card-title">
-        <span>2. المخطط الهيكلي (Layer Blueprint)</span>
+        <span>3. خريطة الطبقات (مرتبطة بالبرومبتات والأماكن)</span>
         <button id="btnAddManualLayer" class="btn-outline-3d btn-sm">+ طبقة</button>
       </h3>
+
+      <div class="check-row">
+        <input type="checkbox" id="chkMasterSketch" checked />
+        <label for="chkMasterSketch">توليد طبقة الاسكتش المرجعية (00_Master_Sketch_Guide) في الأعلى</label>
+      </div>
+      <div class="check-row">
+        <input type="checkbox" id="chkAutoCutout" checked />
+        <label for="chkAutoCutout">تفريغ تلقائي للشخصيات والأيقونات (Transparent / Auto Mask)</label>
+      </div>
+
       <div id="blueprintPreview" class="empty-hint">
-        أدخل فكرتك واضغط «تحليل وهندسة الطبقات» لعرض شجرة الطبقات وبرومبتاتها هنا.
+        اكتب فكرتك واضغط «تحليل وهندسة البوستر» لتوليد الهوية البصرية، النصوص العربية، وخريطة الطبقات.
       </div>
+
       <div class="row-gap" style="margin-top: 10px;">
-        <button id="btnBuildLayersOnly" class="btn-outline-3d flex-1" disabled>بناء الطبقات فقط</button>
-        <button id="btnBuildAndSketch" class="btn-gold-3d flex-1" disabled>بناء + توليد السكتشات</button>
+        <button id="btnBuildStructureOnly" class="btn-outline-3d flex-1" disabled>بناء الهيكل والنصوص</button>
+        <button id="btnBuildFullCampaign" class="btn-gold-3d flex-1" disabled>✦ بناء وتوليد التصميم الكامل</button>
       </div>
+
+      <button id="btnToggleMasterSketch" class="btn-accent-3d" style="width:100%; margin-top:8px;">
+        👁 إخفاء / إظهار طبقة الاسكتش المرجعية
+      </button>
     </div>
   </section>
 
-  <!-- ==================== 2. تبويب الطبقات ==================== -->
+  <!-- ==================== 2. تبويب مفتّش الطبقات ==================== -->
   <section id="tab-inspector" class="tab-panel">
     <div class="card-3d gold-accent">
       <h3 class="card-title">
-        <span>الطبقة المحددة: <span id="activeLayerName">لم يتم التحديد</span></span>
+        <span>الطبقة النشطة: <span id="activeLayerName">لم يتم التحديد</span></span>
         <button id="btnSyncLayer" class="btn-outline-3d btn-sm">تحديث</button>
       </h3>
 
       <label class="field-label" for="layerSketchPrompt">برومبت السكتش الأولي (Sketch Prompt):</label>
-      <textarea id="layerSketchPrompt" rows="3" placeholder="سيظهر برومبت السكتش المرتبط بهذه الطبقة تلقائياً..."></textarea>
+      <textarea id="layerSketchPrompt" rows="3" placeholder="يظهر برومبت السكتش المرتبط بهذه الطبقة تلقائياً..."></textarea>
 
-      <label class="field-label" for="layerRenderPrompt">برومبت الرندر النهائي (Final Render Prompt):</label>
-      <textarea id="layerRenderPrompt" rows="3" placeholder="برومبت التفاصيل والخامات والإضاءة للرندر النهائي..."></textarea>
+      <label class="field-label" for="layerRenderPrompt">برومبت التوليد النهائي (محقون بالهوية البصرية تلقائياً):</label>
+      <textarea id="layerRenderPrompt" rows="4" placeholder="برومبت التصميم النهائي المتوافق مع الهوية البصرية..."></textarea>
 
-      <button id="btnSaveLayerPrompts" class="btn-outline-3d" style="width:100%; margin-bottom:8px;">حفظ البرومبتات للطبقة النشطة</button>
+      <div class="check-row">
+        <input type="checkbox" id="chkLayerCutout" />
+        <label for="chkLayerCutout">تفعيل التفريغ التلقائي (Mask / Transparent) لهذه الطبقة</label>
+      </div>
+
+      <button id="btnSaveLayerPrompts" class="btn-outline-3d" style="width:100%; margin-bottom:8px;">حفظ تعديلات برومبت الطبقة</button>
 
       <div class="row-gap">
-        <button id="btnGenLayerSketch" class="btn-outline-3d flex-1">توليد سكتش للطبقة</button>
-        <button id="btnGenLayerRender" class="btn-gold-3d flex-1">رندر نهائي احترافي</button>
+        <button id="btnGenLayerSketch" class="btn-outline-3d flex-1">توليد سكتش الطبقة</button>
+        <button id="btnGenLayerRender" class="btn-gold-3d flex-1">✦ توليد وتركيب النهائي</button>
       </div>
     </div>
 
     <div class="card-3d">
-      <h3 class="card-title">نصيحة احترافية للتطوير الطبقي</h3>
+      <h3 class="card-title">سير العمل الذكي فوق الاسكتش</h3>
       <div class="guide-box" style="margin-bottom:0;">
-        انقر على أي طبقة في نافذة <b>Layers</b> داخل Photoshop ليقوم <b>AyaForge AI</b> بجلب برومبتاتها فوراً. يمكنك تعديل البرومبت وإعادة توليد تلك الطبقة وحدها كـ <b>Smart Object</b> مع الحفاظ التام على بقية التصميم.
+        عند تحديد أي طبقة في Photoshop تظهر بياناتها هنا فوراً. عند التوليد يتم استيراد العنصر فوق طبقته المخصصة كـ <b>Smart Object</b>، وتُضبط أبعاده وموقعه تلقائياً ليطابق الاسكتش، ويُفرّغ بقناع قابل للتعديل!
       </div>
     </div>
   </section>
@@ -127,25 +178,20 @@
   <!-- ==================== 3. تبويب خزنة API ==================== -->
   <section id="tab-vault" class="tab-panel">
     <div class="card-3d gold-accent">
-      <h3 class="card-title">إضافة مفتاح ذكاء اصطناعي جديد</h3>
+      <h3 class="card-title">إضافة مفتاح ذكاء اصطناعي سحابي</h3>
 
-      <label class="field-label" for="providerSelect">اختر مزود الذكاء الاصطناعي السحابي:</label>
+      <label class="field-label" for="providerSelect">اختر المزود السحابي:</label>
       <select id="providerSelect">
         <option value="gemini">Google Gemini (تحليل Gemini 2.5 + رسم Imagen 3)</option>
-        <option value="openai">OpenAI (تحليل GPT-4o + رسم GPT-Image-1)</option>
+        <option value="openai">OpenAI (تحليل GPT-4o + رسم GPT-Image-1 شفاف)</option>
         <option value="openrouter">OpenRouter (بوابة شاملة للنماذج النصية)</option>
-        <option value="fal">Fal.ai (رسم فائق السرعة Flux Pro / Schnell)</option>
+        <option value="fal">Fal.ai (رسم فائق السرعة Flux Schnell)</option>
       </select>
 
-      <div id="providerGuideBox" class="guide-box">
-        <b>خطوات الحصول على مفتاح Google Gemini:</b><br />
-        1. اضغط <b>فتح صفحة المفاتيح</b> بالأسفل للدخول إلى Google AI Studio.<br />
-        2. اضغط <b>Create API Key</b> وانسخ المفتاح.<br />
-        3. الصقه بالأسفل واضغط <b>حفظ وتشفير</b> (يُحفظ مشفراً محلياً فقط).
-      </div>
+      <div id="providerGuideBox" class="guide-box"></div>
 
       <label class="field-label" for="keyAlias">اسم مميز للمفتاح:</label>
-      <input type="text" id="keyAlias" placeholder="مثال: حسابي الأساسي - Gemini" />
+      <input type="text" id="keyAlias" placeholder="مثال: حسابي الأساسي - OpenAI" />
 
       <label class="field-label" for="apiKeyInput">مفتاح الـ API:</label>
       <input type="password" id="apiKeyInput" placeholder="الصق المفتاح هنا (AIza... / sk-... / key-...)" />
@@ -158,13 +204,13 @@
 
     <div class="card-3d">
       <h3 class="card-title">توزيع المهام بين المفاتيح (Orchestration)</h3>
-      <label class="field-label" for="roleArchitectKey">المفتاح الأساسي للتحليل وهندسة الطبقات (Architect):</label>
+      <label class="field-label" for="roleArchitectKey">مزود المدير الإبداعي وهندسة الطبقات (Architect):</label>
       <select id="roleArchitectKey"></select>
 
-      <label class="field-label" for="roleVisionKey">المفتاح الأساسي للرسم والسكتش (Vision):</label>
+      <label class="field-label" for="roleVisionKey">مزود رسم العناصر والصور (Vision):</label>
       <select id="roleVisionKey"></select>
 
-      <button id="btnSaveRouting" class="btn-outline-3d" style="width:100%;">حفظ توزيع المهام (مع التبديل التلقائي عند الفشل)</button>
+      <button id="btnSaveRouting" class="btn-outline-3d" style="width:100%;">حفظ التوزيع (مع التبديل التلقائي للاحتياطي)</button>
     </div>
 
     <div class="card-3d">
@@ -177,16 +223,25 @@
   <section id="tab-settings" class="tab-panel">
     <div class="card-3d gold-accent">
       <h3 class="card-title">مركز تحديثات AyaForge AI</h3>
-      <label class="field-label" for="githubRepoInput">مستودع التحديثات على GitHub:</label>
+      <label class="field-label" for="githubRepoInput">مستودع GitHub للتحديثات اليومية:</label>
       <input type="text" id="githubRepoInput" value="Dev-saged/AyaForge-AI" placeholder="username/AyaForge-AI" />
       <p id="updateStatusText" class="item-sub" style="margin: 0 0 10px 0;">
-        الإصدار المثبّت حالياً: <b>v1.0.0</b> — اضغط للفحص من GitHub Releases.
+        الإصدار المثبّت حالياً: <b>v2.0.0</b> — اضغط للفحص من GitHub Releases.
       </p>
       <div id="releaseNotesBox" class="guide-box" style="display:none;"></div>
       <button id="btnCheckUpdate" class="btn-gold-3d">فحص التحديثات الآن</button>
       <div id="updateDownloadRow" class="row-gap" style="margin-top: 8px; display: none;">
         <button id="btnDownloadExe" class="btn-outline-3d flex-1">⬇ تحميل (.EXE)</button>
         <button id="btnDownloadCcx" class="btn-outline-3d flex-1">⬇ تحميل (.CCX)</button>
+      </div>
+    </div>
+
+    <div class="card-3d">
+      <h3 class="card-title">ملاحظة مهمة للخطوط العربية في Photoshop</h3>
+      <div class="guide-box" style="margin-bottom:0;">
+        لضمان ظهور النصوص العربية متصلة وسليمة 100% داخل الفوتوشوب، تأكد من تفعيل:<br/>
+        <b>Edit → Preferences → Type → World-Ready Layout</b><br/>
+        ثم أعد تشغيل الفوتوشوب، وثبّت خط <b>Cairo</b> أو <b>Tajawal</b> المجاني من Google Fonts.
       </div>
     </div>
 
@@ -205,12 +260,12 @@
         <span class="dev-value">Dev-saged</span>
       </div>
       <div class="dev-row">
-        <span class="dev-label">النسخة</span>
-        <span class="dev-value">AyaForge AI v1.0.0 (Cloud)</span>
+        <span class="dev-label">الإصدار</span>
+        <span class="dev-value">AyaForge AI v2.0.0 (5-Engine Cloud)</span>
       </div>
       <div class="dev-row">
         <span class="dev-label">الإهداء</span>
-        <span class="dev-value" style="color:#fae084;">م. آية ناصر كامل الأغا</span>
+        <span class="dev-value" style="color:#fde48c;">المهندسة آية ناصر كامل الأغا</span>
       </div>
 
       <div class="row-gap" style="margin-top: 12px;">

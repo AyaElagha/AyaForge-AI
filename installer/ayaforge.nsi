@@ -2,7 +2,7 @@ Unicode True
 !include "MUI2.nsh"
 
 !define APP_NAME "AyaForge AI Studio"
-!define APP_VERSION "1.0.0"
+!define APP_VERSION "2.0.0"
 !define APP_PUBLISHER "Eng. Sajed Al-Abadla"
 !define PLUGIN_ID "com.ayaforge.ai.studio"
 
@@ -13,10 +13,10 @@ RequestExecutionLevel user
 SetCompressor /SOLID lzma
 
 !define MUI_ABORTWARNING
-!define MUI_WELCOMEPAGE_TITLE "مرحباً بك في مثبّت AyaForge AI Studio"
-!define MUI_WELCOMEPAGE_TEXT "إهداء إلى المهندسة آية ناصر كامل الأغا$\r$\nتطوير: المهندس ساجد العبادلة$\r$\n$\r$\nسيقوم هذا المعالج بتثبيت إضافة AyaForge AI السحابية مباشرة في Adobe Photoshop."
+!define MUI_WELCOMEPAGE_TITLE "مرحباً بك في مثبّت AyaForge AI Studio v2.0"
+!define MUI_WELCOMEPAGE_TEXT "إهداء إلى زوجتي العزيزة المهندسة آية ناصر كامل الأغا$\r$\nتطوير: المهندس ساجد العبادلة$\r$\n$\r$\nسيقوم هذا المعالج بتثبيت إضافة AyaForge AI Studio بالمحركات الخمسة الذكية مباشرة داخل Adobe Photoshop."
 !define MUI_FINISHPAGE_TITLE "اكتمل التثبيت بنجاح!"
-!define MUI_FINISHPAGE_TEXT "أعد تشغيل Adobe Photoshop ثم افتح الإضافة من قائمة Plugins -> AyaForge AI Studio."
+!define MUI_FINISHPAGE_TEXT "أغلق Adobe Photoshop وأعد تشغيله، ثم افتح الإضافة من القائمة العلوية:$\r$\nPlugins -> AyaForge AI Studio"
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_INSTFILES

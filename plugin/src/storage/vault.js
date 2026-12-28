@@ -1,8 +1,9 @@
 const { storage, shell } = require("uxp");
 
 const secureStorage = storage.secureStorage;
-const VAULT_STORAGE_KEY = "ayaforge_vault_v1";
-const PROMPTS_STORAGE_KEY = "ayaforge_layer_prompts_v1";
+const VAULT_STORAGE_KEY = "ayaforge_vault_v2";
+const LEGACY_VAULT_KEY = "ayaforge_vault_v1";
+const PROMPTS_STORAGE_KEY = "ayaforge_layer_prompts_v2";
 
 const PROVIDER_META = {
   gemini: {
@@ -22,10 +23,10 @@ const PROVIDER_META = {
     supportsText: true,
     supportsVision: true,
     guide:
-      "<b>خطوات الحصول على مفتاح OpenAI:</b><br/>" +
+      "<b>خطوات الحصول على مفتاح OpenAI (ممتاز للتفريغ الشفاف المباشر):</b><br/>" +
       "1. اضغط <b>فتح صفحة المفاتيح</b> للدخول إلى OpenAI Platform.<br/>" +
       "2. اضغط <b>Create new secret key</b> وانسخه فوراً.<br/>" +
-      "3. الصقه بالأسفل واضغط <b>حفظ وتشفير المفتاح</b>."
+      "3. يدعم <b>GPT-4o</b> للتحليل و<b>GPT-Image-1</b> للتوليد الشفاف PNG."
   },
   openrouter: {
     name: "OpenRouter",
@@ -36,7 +37,7 @@ const PROVIDER_META = {
       "<b>خطوات الحصول على مفتاح OpenRouter:</b><br/>" +
       "1. اضغط <b>فتح صفحة المفاتيح</b> لفتح OpenRouter Keys.<br/>" +
       "2. أنشئ مفتاحاً جديداً (Create Key) وانسخه.<br/>" +
-      "3. مثالي لتحليل الطبقات عبر عدة نماذج نصية متقدمة."
+      "3. مثالي لمحرك المدير الإبداعي وهندسة الطبقات عبر عدة نماذج."
   },
   fal: {
     name: "Fal.ai (Flux)",
@@ -47,7 +48,7 @@ const PROVIDER_META = {
       "<b>خطوات الحصول على مفتاح Fal.ai:</b><br/>" +
       "1. اضغط <b>فتح صفحة المفاتيح</b> للدخول إلى لوحة Fal.ai.<br/>" +
       "2. أنشئ مفتاح API جديداً وانسخه.<br/>" +
-      "3. مثالي لتوليد السكتشات والرندر السريع بمحرك Flux."
+      "3. مثالي لتوليد الشخصيات الواقعية والخلفيات السريعة بمحرك Flux."
   }
 };
 
@@ -59,7 +60,9 @@ function defaultVault() {
       visionId: null
     },
     settings: {
-      githubRepo: "Dev-saged/AyaForge-AI"
+      githubRepo: "Dev-saged/AyaForge-AI",
+      autoCutout: true,
+      generateMasterSketch: true
     }
   };
 }
@@ -88,7 +91,10 @@ function decodeUTF8(bytes) {
 
 async function loadVault() {
   try {
-    const raw = await secureStorage.getItem(VAULT_STORAGE_KEY);
+    let raw = await secureStorage.getItem(VAULT_STORAGE_KEY);
+    if (!raw) {
+      raw = await secureStorage.getItem(LEGACY_VAULT_KEY);
+    }
     if (!raw) return defaultVault();
     const parsed = JSON.parse(decodeUTF8(raw));
     return {
@@ -158,9 +164,9 @@ async function updateRouting(architectId, visionId) {
   return vault;
 }
 
-async function updateGithubRepo(repo) {
+async function updateSettings(partialSettings) {
   const vault = await loadVault();
-  vault.settings.githubRepo = (repo || "Dev-saged/AyaForge-AI").trim();
+  vault.settings = { ...vault.settings, ...partialSettings };
   await saveVault(vault);
   return vault;
 }
@@ -179,7 +185,6 @@ function openProviderPortal(provider) {
   shell.openExternal(meta.portal);
 }
 
-/* تخزين البرومبتات المرتبطة بكل طبقة (DocumentID + LayerID) */
 function loadLayerPromptsMap() {
   try {
     const raw = localStorage.getItem(PROMPTS_STORAGE_KEY);
@@ -192,8 +197,13 @@ function loadLayerPromptsMap() {
 function saveLayerPromptEntry(docId, layerId, data) {
   const map = loadLayerPromptsMap();
   map[`${docId}_${layerId}`] = {
+    kind: data.kind || "image",
     sketchPrompt: data.sketchPrompt || "",
     renderPrompt: data.renderPrompt || "",
+    arabicText: data.arabicText || "",
+    brandDNA: data.brandDNA || null,
+    layout: data.layout || null,
+    cutout: Boolean(data.cutout),
     group: data.group || "",
     updatedAt: Date.now()
   };
@@ -212,7 +222,7 @@ module.exports = {
   addApiKey,
   removeApiKey,
   updateRouting,
-  updateGithubRepo,
+  updateSettings,
   maskApiKey,
   openExternalUrl,
   openProviderPortal,
