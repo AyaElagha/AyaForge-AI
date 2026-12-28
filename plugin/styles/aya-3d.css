@@ -1,0 +1,446 @@
+:root {
+  --bg-obsidian: #090b12;
+  --bg-elevated: #121623;
+  --surface-3d: linear-gradient(155deg, #1b2133 0%, #111521 55%, #0c0f18 100%);
+  --surface-gold-soft: linear-gradient(145deg, rgba(246, 211, 101, 0.14) 0%, rgba(166, 124, 0, 0.06) 100%);
+  --gold-grad: linear-gradient(135deg, #fbe48b 0%, #e0b844 48%, #b38416 100%);
+  --gold-solid: #e5be4f;
+  --gold-bright: #fae084;
+  --border-light: rgba(255, 255, 255, 0.11);
+  --border-gold: rgba(229, 190, 79, 0.45);
+  --text-main: #f4f6fb;
+  --text-sub: #9ea8bd;
+  --danger: #f06277;
+  --success: #46d39a;
+  --shadow-card: 0 12px 26px rgba(0, 0, 0, 0.62), 0 2px 6px rgba(0, 0, 0, 0.45);
+  --shadow-btn-gold: 0 7px 18px rgba(212, 175, 55, 0.34);
+  --shadow-inset: inset 0 3px 9px rgba(0, 0, 0, 0.72);
+}
+
+* {
+  box-sizing: border-box;
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at top right, #1b233d 0%, #0d101b 45%, var(--bg-obsidian) 100%);
+  color: var(--text-main);
+  direction: rtl;
+  overflow-x: hidden;
+}
+
+body {
+  padding: 12px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* ============ شاشة الإهداء الافتتاحية ثلاثية الأبعاد ============ */
+.dedication-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: radial-gradient(circle at center, rgba(24, 29, 48, 0.98) 0%, rgba(7, 9, 15, 0.99) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  z-index: 9999;
+}
+
+.dedication-overlay.hidden {
+  display: none;
+}
+
+.dedication-card {
+  width: 100%;
+  max-width: 350px;
+  background: var(--surface-3d);
+  border: 1.5px solid var(--border-gold);
+  border-radius: 22px;
+  padding: 24px 18px;
+  text-align: center;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.8), 0 0 28px rgba(212, 175, 55, 0.18);
+}
+
+.dedication-emblem {
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 14px auto;
+  border-radius: 18px;
+  background: var(--gold-grad);
+  color: #0b0d13;
+  font-size: 28px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-btn-gold);
+}
+
+.dedication-brand {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--gold-bright);
+  margin: 0 0 6px 0;
+  letter-spacing: 0.6px;
+}
+
+.dedication-divider {
+  height: 2px;
+  width: 72px;
+  margin: 12px auto 16px auto;
+  background: var(--gold-grad);
+  border-radius: 2px;
+}
+
+.dedication-text {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.8;
+  margin: 0 0 14px 0;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--surface-gold-soft);
+  border: 1px solid rgba(229, 190, 79, 0.35);
+}
+
+.dedication-dev {
+  font-size: 11px;
+  color: var(--text-sub);
+  margin-bottom: 18px;
+}
+
+/* ============ الهيدر ============ */
+.aya-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  background: var(--surface-3d);
+  border: 1px solid var(--border-gold);
+  border-radius: 15px;
+  box-shadow: var(--shadow-card);
+}
+
+.brand-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--gold-grad);
+  color: #090b12;
+  font-weight: 900;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.brand-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--gold-bright);
+}
+
+.brand-sub {
+  font-size: 10px;
+  color: var(--text-sub);
+  display: block;
+}
+
+.version-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: rgba(229, 190, 79, 0.14);
+  border: 1px solid var(--border-gold);
+  color: var(--gold-bright);
+}
+
+/* ============ شريط التنقل ثلاثي الأبعاد ============ */
+.nav-tabs {
+  display: flex;
+  gap: 5px;
+  background: #0a0c14;
+  padding: 5px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: var(--shadow-inset);
+  margin-bottom: 12px;
+}
+
+.tab-btn {
+  flex: 1;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-sub);
+  padding: 8px 4px;
+  border-radius: 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+}
+
+.tab-btn.active {
+  background: var(--surface-3d);
+  color: var(--gold-bright);
+  border: 1px solid var(--border-gold);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+/* ============ البطاقات ثلاثية الأبعاد ============ */
+.card-3d {
+  background: var(--surface-3d);
+  border: 1px solid var(--border-light);
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 16px;
+  padding: 13px;
+  margin-bottom: 11px;
+  box-shadow: var(--shadow-card);
+}
+
+.card-3d.gold-accent {
+  border: 1px solid var(--border-gold);
+}
+
+.card-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--gold-bright);
+  margin: 0 0 10px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* ============ الحقول الغائرة ============ */
+label.field-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-sub);
+  margin-bottom: 5px;
+}
+
+textarea, input[type="text"], input[type="password"], select {
+  width: 100%;
+  background: #080a10;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  color: var(--text-main);
+  padding: 9px 10px;
+  font-size: 12px;
+  box-shadow: var(--shadow-inset);
+  margin-bottom: 10px;
+  outline: none;
+}
+
+textarea:focus, input:focus, select:focus {
+  border-color: var(--gold-solid);
+}
+
+/* ============ الأزرار ثلاثية الأبعاد ============ */
+.btn-gold-3d {
+  width: 100%;
+  background: var(--gold-grad);
+  color: #090b12;
+  font-weight: 800;
+  font-size: 12.5px;
+  border: none;
+  border-radius: 11px;
+  padding: 10px 12px;
+  cursor: pointer;
+  box-shadow: var(--shadow-btn-gold);
+  text-align: center;
+}
+
+.btn-gold-3d:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-outline-3d {
+  background: linear-gradient(145deg, #1a2032 0%, #111522 100%);
+  color: var(--text-main);
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  padding: 8px 11px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+  text-align: center;
+}
+
+.btn-outline-3d:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-danger-sm {
+  background: rgba(240, 98, 119, 0.14);
+  color: var(--danger);
+  border: 1px solid rgba(240, 98, 119, 0.4);
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-sm {
+  padding: 5px 9px;
+  font-size: 10.5px;
+  border-radius: 8px;
+}
+
+.row-gap {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.flex-1 {
+  flex: 1;
+}
+
+/* ============ مفاتيح التسلسل ============ */
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 9px;
+}
+
+.seq-chip {
+  background: rgba(229, 190, 79, 0.08);
+  border: 1px solid rgba(229, 190, 79, 0.4);
+  color: var(--gold-bright);
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ============ عناصر المخطط والمفاتيح ============ */
+.blueprint-item, .key-item {
+  background: #0c0f18;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-right: 3px solid var(--gold-solid);
+  border-radius: 10px;
+  padding: 9px 10px;
+  margin-bottom: 8px;
+}
+
+.blueprint-item-header, .key-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.item-badge {
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(229, 190, 79, 0.15);
+  color: var(--gold-bright);
+  font-weight: 700;
+}
+
+.item-sub {
+  font-size: 11px;
+  color: var(--text-sub);
+  word-break: break-word;
+}
+
+.guide-box {
+  background: var(--surface-gold-soft);
+  border-right: 3px solid var(--gold-solid);
+  padding: 9px 11px;
+  border-radius: 10px;
+  font-size: 11.5px;
+  line-height: 1.65;
+  margin-bottom: 10px;
+  color: #e8ecf5;
+}
+
+/* ============ إشعار الحالة ============ */
+.toast-bar {
+  display: none;
+  padding: 9px 12px;
+  border-radius: 11px;
+  margin-bottom: 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border: 1px solid var(--border-gold);
+  background: rgba(22, 28, 44, 0.96);
+  color: var(--gold-bright);
+}
+
+.toast-bar.show {
+  display: block;
+}
+
+.toast-bar.error {
+  border-color: rgba(240, 98, 119, 0.6);
+  color: #ff94a4;
+}
+
+.toast-bar.success {
+  border-color: rgba(70, 211, 154, 0.6);
+  color: var(--success);
+}
+
+.tab-panel {
+  display: none;
+}
+
+.tab-panel.active {
+  display: block;
+}
+
+.dev-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 11.5px;
+}
+
+.dev-row:last-child {
+  border-bottom: none;
+}
+
+.dev-label {
+  color: var(--text-sub);
+}
+
+.dev-value {
+  color: var(--text-main);
+  font-weight: 700;
+}
+
+.empty-hint {
+  font-size: 11.5px;
+  color: var(--text-sub);
+  text-align: center;
+  padding: 12px 6px;
+}

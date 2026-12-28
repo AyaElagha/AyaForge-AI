@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AyaForge AI Studio</title>
+  <link rel="stylesheet" href="styles/aya-3d.css" />
+</head>
+<body>
+
+  <!-- شاشة الإهداء الافتتاحية -->
+  <div id="dedicationSplash" class="dedication-overlay">
+    <div class="dedication-card">
+      <div class="dedication-emblem">✦</div>
+      <h1 class="dedication-brand">AyaForge AI Studio</h1>
+      <div class="dedication-divider"></div>
+      <div class="dedication-text">
+        إهداء إلى زوجتي العزيزة<br />
+        المهندسة آية ناصر كامل الأغا
+      </div>
+      <div class="dedication-dev">تطوير: المهندس ساجد العبادلة</div>
+      <button id="btnEnterStudio" class="btn-gold-3d">دخول إلى الاستوديو ✦</button>
+    </div>
+  </div>
+
+  <!-- الهيدر الرئيسي -->
+  <header class="aya-header">
+    <div class="brand-wrap">
+      <div class="brand-dot">✦</div>
+      <div>
+        <div class="brand-title">AyaForge AI</div>
+        <span class="brand-sub">استوديو التصميم السحابي الطبقي</span>
+      </div>
+    </div>
+    <span class="version-pill" id="appVersionBadge">v1.0.0</span>
+  </header>
+
+  <!-- شريط الإشعارات -->
+  <div id="toastBar" class="toast-bar"></div>
+
+  <!-- التبويبات -->
+  <nav class="nav-tabs">
+    <button class="tab-btn active" data-tab="architect">المعماري</button>
+    <button class="tab-btn" data-tab="inspector">الطبقات</button>
+    <button class="tab-btn" data-tab="vault">خزنة API</button>
+    <button class="tab-btn" data-tab="settings">الإعدادات</button>
+  </nav>
+
+  <!-- ==================== 1. تبويب المعماري ==================== -->
+  <section id="tab-architect" class="tab-panel active">
+    <div class="card-3d gold-accent">
+      <h3 class="card-title">
+        <span>1. فكرة التصميم والمفاتيح التسلسلية</span>
+        <span class="item-badge" id="canvasSizeBadge">جاري القراءة...</span>
+      </h3>
+
+      <div class="chip-row">
+        <span class="seq-chip" data-tag="[01:BG] ">+ 01 خلفية</span>
+        <span class="seq-chip" data-tag="[02:POSE] ">+ 02 وضعية</span>
+        <span class="seq-chip" data-tag="[03:BASE] ">+ 03 جسم</span>
+        <span class="seq-chip" data-tag="[04:OUTFIT] ">+ 04 أزياء</span>
+        <span class="seq-chip" data-tag="[05:PROPS] ">+ 05 عناصر</span>
+        <span class="seq-chip" data-tag="[06:VFX] ">+ 06 إضاءة</span>
+      </div>
+
+      <label class="field-label" for="styleSelect">النمط الفني للتصميم:</label>
+      <select id="styleSelect">
+        <option value="Luxury Concept Art">كونسبت آرت فخم (Luxury Concept Art)</option>
+        <option value="Photorealistic Studio">واقعي استوديو (Photorealistic)</option>
+        <option value="3D Stylized Luxury">ثلاثي الأبعاد عصري (3D Stylized)</option>
+        <option value="Clean Vector Illustration">فيكتور نظيف (Clean Vector)</option>
+        <option value="Anime Cinematic">أنمي سينمائي (Anime Cinematic)</option>
+        <option value="Architectural & Product">منتجات ومعماري (Product & Arch)</option>
+      </select>
+
+      <label class="field-label" for="ideaInput">وصف الفكرة أو الشخصية:</label>
+      <textarea id="ideaInput" rows="4" placeholder="مثال: [01:BG] قصر أندلسي عند الغروب [02:POSE] محارب يقف بشموخ [04:OUTFIT] عباءة مزخرفة بالذهب [06:VFX] إضاءة سينمائية دافئة..."></textarea>
+
+      <button id="btnAnalyze" class="btn-gold-3d">✦ تحليل وهندسة الطبقات ذكياً</button>
+    </div>
+
+    <div class="card-3d">
+      <h3 class="card-title">
+        <span>2. المخطط الهيكلي (Layer Blueprint)</span>
+        <button id="btnAddManualLayer" class="btn-outline-3d btn-sm">+ طبقة</button>
+      </h3>
+      <div id="blueprintPreview" class="empty-hint">
+        أدخل فكرتك واضغط «تحليل وهندسة الطبقات» لعرض شجرة الطبقات وبرومبتاتها هنا.
+      </div>
+      <div class="row-gap" style="margin-top: 10px;">
+        <button id="btnBuildLayersOnly" class="btn-outline-3d flex-1" disabled>بناء الطبقات فقط</button>
+        <button id="btnBuildAndSketch" class="btn-gold-3d flex-1" disabled>بناء + توليد السكتشات</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. تبويب الطبقات ==================== -->
+  <section id="tab-inspector" class="tab-panel">
+    <div class="card-3d gold-accent">
+      <h3 class="card-title">
+        <span>الطبقة المحددة: <span id="activeLayerName">لم يتم التحديد</span></span>
+        <button id="btnSyncLayer" class="btn-outline-3d btn-sm">تحديث</button>
+      </h3>
+
+      <label class="field-label" for="layerSketchPrompt">برومبت السكتش الأولي (Sketch Prompt):</label>
+      <textarea id="layerSketchPrompt" rows="3" placeholder="سيظهر برومبت السكتش المرتبط بهذه الطبقة تلقائياً..."></textarea>
+
+      <label class="field-label" for="layerRenderPrompt">برومبت الرندر النهائي (Final Render Prompt):</label>
+      <textarea id="layerRenderPrompt" rows="3" placeholder="برومبت التفاصيل والخامات والإضاءة للرندر النهائي..."></textarea>
+
+      <button id="btnSaveLayerPrompts" class="btn-outline-3d" style="width:100%; margin-bottom:8px;">حفظ البرومبتات للطبقة النشطة</button>
+
+      <div class="row-gap">
+        <button id="btnGenLayerSketch" class="btn-outline-3d flex-1">توليد سكتش للطبقة</button>
+        <button id="btnGenLayerRender" class="btn-gold-3d flex-1">رندر نهائي احترافي</button>
+      </div>
+    </div>
+
+    <div class="card-3d">
+      <h3 class="card-title">نصيحة احترافية للتطوير الطبقي</h3>
+      <div class="guide-box" style="margin-bottom:0;">
+        انقر على أي طبقة في نافذة <b>Layers</b> داخل Photoshop ليقوم <b>AyaForge AI</b> بجلب برومبتاتها فوراً. يمكنك تعديل البرومبت وإعادة توليد تلك الطبقة وحدها كـ <b>Smart Object</b> مع الحفاظ التام على بقية التصميم.
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 3. تبويب خزنة API ==================== -->
+  <section id="tab-vault" class="tab-panel">
+    <div class="card-3d gold-accent">
+      <h3 class="card-title">إضافة مفتاح ذكاء اصطناعي جديد</h3>
+
+      <label class="field-label" for="providerSelect">اختر مزود الذكاء الاصطناعي السحابي:</label>
+      <select id="providerSelect">
+        <option value="gemini">Google Gemini (تحليل Gemini 2.5 + رسم Imagen 3)</option>
+        <option value="openai">OpenAI (تحليل GPT-4o + رسم GPT-Image-1)</option>
+        <option value="openrouter">OpenRouter (بوابة شاملة للنماذج النصية)</option>
+        <option value="fal">Fal.ai (رسم فائق السرعة Flux Pro / Schnell)</option>
+      </select>
+
+      <div id="providerGuideBox" class="guide-box">
+        <b>خطوات الحصول على مفتاح Google Gemini:</b><br />
+        1. اضغط <b>فتح صفحة المفاتيح</b> بالأسفل للدخول إلى Google AI Studio.<br />
+        2. اضغط <b>Create API Key</b> وانسخ المفتاح.<br />
+        3. الصقه بالأسفل واضغط <b>حفظ وتشفير</b> (يُحفظ مشفراً محلياً فقط).
+      </div>
+
+      <label class="field-label" for="keyAlias">اسم مميز للمفتاح:</label>
+      <input type="text" id="keyAlias" placeholder="مثال: حسابي الأساسي - Gemini" />
+
+      <label class="field-label" for="apiKeyInput">مفتاح الـ API:</label>
+      <input type="password" id="apiKeyInput" placeholder="الصق المفتاح هنا (AIza... / sk-... / key-...)" />
+
+      <div class="row-gap">
+        <button id="btnOpenProviderPortal" class="btn-outline-3d flex-1">فتح صفحة المفاتيح ↗</button>
+        <button id="btnSaveKey" class="btn-gold-3d flex-1">حفظ وتشفير المفتاح</button>
+      </div>
+    </div>
+
+    <div class="card-3d">
+      <h3 class="card-title">توزيع المهام بين المفاتيح (Orchestration)</h3>
+      <label class="field-label" for="roleArchitectKey">المفتاح الأساسي للتحليل وهندسة الطبقات (Architect):</label>
+      <select id="roleArchitectKey"></select>
+
+      <label class="field-label" for="roleVisionKey">المفتاح الأساسي للرسم والسكتش (Vision):</label>
+      <select id="roleVisionKey"></select>
+
+      <button id="btnSaveRouting" class="btn-outline-3d" style="width:100%;">حفظ توزيع المهام (مع التبديل التلقائي عند الفشل)</button>
+    </div>
+
+    <div class="card-3d">
+      <h3 class="card-title">المفاتيح المحفوظة والمشفرة</h3>
+      <div id="savedKeysList" class="empty-hint">لا توجد مفاتيح محفوظة بعد.</div>
+    </div>
+  </section>
+
+  <!-- ==================== 4. تبويب الإعدادات والتحديثات ==================== -->
+  <section id="tab-settings" class="tab-panel">
+    <div class="card-3d gold-accent">
+      <h3 class="card-title">مركز تحديثات AyaForge AI</h3>
+      <label class="field-label" for="githubRepoInput">مستودع التحديثات على GitHub:</label>
+      <input type="text" id="githubRepoInput" value="Dev-saged/AyaForge-AI" placeholder="username/AyaForge-AI" />
+      <p id="updateStatusText" class="item-sub" style="margin: 0 0 10px 0;">
+        الإصدار المثبّت حالياً: <b>v1.0.0</b> — اضغط للفحص من GitHub Releases.
+      </p>
+      <div id="releaseNotesBox" class="guide-box" style="display:none;"></div>
+      <button id="btnCheckUpdate" class="btn-gold-3d">فحص التحديثات الآن</button>
+      <div id="updateDownloadRow" class="row-gap" style="margin-top: 8px; display: none;">
+        <button id="btnDownloadExe" class="btn-outline-3d flex-1">⬇ تحميل (.EXE)</button>
+        <button id="btnDownloadCcx" class="btn-outline-3d flex-1">⬇ تحميل (.CCX)</button>
+      </div>
+    </div>
+
+    <div class="card-3d">
+      <h3 class="card-title">عن المطور والنسخة</h3>
+      <div class="dev-row">
+        <span class="dev-label">المطور</span>
+        <span class="dev-value">المهندس ساجد العبادلة</span>
+      </div>
+      <div class="dev-row">
+        <span class="dev-label">الاسم البرمجي</span>
+        <span class="dev-value">Eng. Sajed Al-Abadla</span>
+      </div>
+      <div class="dev-row">
+        <span class="dev-label">حساب GitHub</span>
+        <span class="dev-value">Dev-saged</span>
+      </div>
+      <div class="dev-row">
+        <span class="dev-label">النسخة</span>
+        <span class="dev-value">AyaForge AI v1.0.0 (Cloud)</span>
+      </div>
+      <div class="dev-row">
+        <span class="dev-label">الإهداء</span>
+        <span class="dev-value" style="color:#fae084;">م. آية ناصر كامل الأغا</span>
+      </div>
+
+      <div class="row-gap" style="margin-top: 12px;">
+        <button id="btnOpenGithub" class="btn-outline-3d flex-1">صفحة المستودع ↗</button>
+        <button id="btnShowDedication" class="btn-outline-3d flex-1">عرض الإهداء ✦</button>
+      </div>
+    </div>
+  </section>
+
+  <script src="src/app.js"></script>
+</body>
+</html>
