@@ -1,0 +1,77 @@
+name: Auto-Unpack & Build AyaForge AI
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Auto-Unpack ZIP inside GitHub
+        shell: pwsh
+        run: |
+          $zips = Get-ChildItem -Filter "AyaForge-AI-*.zip"
+          if ($zips.Count -gt 0) {
+            foreach ($zip in $zips) {
+              Expand-Archive -Path $zip.FullName -DestinationPath "." -Force
+              Remove-Item -Path $zip.FullName -Force
+            }
+            if (Test-Path ".github/workflows/release.yml") {
+              Remove-Item -Path ".github/workflows/release.yml" -Force
+            }
+            git config user.name "AyaForge Auto-Unpacker"
+            git config user.email "actions@github.com"
+            git add -A
+            $status = git status --porcelain
+            if ($status) {
+              git commit -m "chore: auto-unpack AyaForge AI archive"
+              git push origin HEAD:main
+            }
+          }
+
+      - name: Read Version from manifest.json
+        shell: pwsh
+        run: |
+          $manifest = Get-Content plugin\manifest.json -Raw | ConvertFrom-Json
+          $tag = "v" + $manifest.version
+          echo "RELEASE_TAG=$tag" >> $env:GITHUB_ENV
+          Write-Host "Building version: $tag"
+
+      - name: Package Adobe UXP Plugin (.ccx)
+        shell: pwsh
+        run: |
+          Compress-Archive -Path plugin\* -DestinationPath AyaForge-AI.zip -Force
+          Rename-Item -Path AyaForge-AI.zip -NewName AyaForge-AI.ccx -Force
+
+      - name: Install NSIS & Build Windows Installer (.exe)
+        shell: pwsh
+        run: |
+          choco install nsis -y --no-progress
+          & "C:\Program Files (x86)\NSIS\makensis.exe" installer\ayaforge.nsi
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: AyaForge AI ${{ env.RELEASE_TAG }}
+          body: |
+            ### ✦ AyaForge AI Studio
+            > **إهداء إلى زوجتي العزيزة المهندسة آية ناصر كامل الأغا**
+            > تطوير: **المهندس ساجد العبادلة**
+
+            - **مثبّت ويندوز:** `AyaForge-Setup.exe`
+            - **حزمة أدوبي UXP:** `AyaForge-AI.ccx`
+          files: |
+            installer/AyaForge-Setup.exe
+            AyaForge-AI.ccx
+          generate_release_notes: true
