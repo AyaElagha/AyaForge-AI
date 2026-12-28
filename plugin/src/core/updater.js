@@ -1,6 +1,6 @@
 const { shell } = require("uxp");
 
-const CURRENT_VERSION = "2.0.0";
+const CURRENT_VERSION = "3.0.0";
 
 function compareSemver(a, b) {
   const pa = String(a).replace(/^v/i, "").split(".").map((n) => parseInt(n, 10) || 0);
@@ -40,14 +40,14 @@ async function checkForUpdates(repoPath) {
   return {
     hasUpdate: compareSemver(latestVersion, CURRENT_VERSION) > 0,
     latestVersion,
-    notes: release.body || "تحسينات عامة في الأداء والواجهة ثلاثية الأبعاد.",
+    notes: release.body || "تحسينات عامة في الأداء والاستقرار والواجهة ثلاثية الأبعاد.",
     exeUrl: exeAsset ? exeAsset.browser_download_url : release.html_url,
     ccxUrl: ccxAsset ? ccxAsset.browser_download_url : release.html_url
   };
 }
 
 function openDownloadUrl(url) {
-  if (url) shell.openExternal(url);
+  if (url && shell && typeof shell.openExternal === "function") shell.openExternal(url);
 }
 
 module.exports = {

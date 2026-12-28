@@ -1,9 +1,9 @@
 const { storage, shell } = require("uxp");
 
 const secureStorage = storage.secureStorage;
-const VAULT_STORAGE_KEY = "ayaforge_vault_v2";
-const LEGACY_VAULT_KEY = "ayaforge_vault_v1";
-const PROMPTS_STORAGE_KEY = "ayaforge_layer_prompts_v2";
+const VAULT_STORAGE_KEY = "ayaforge_vault_v3";
+const LEGACY_KEYS = ["ayaforge_vault_v2", "ayaforge_vault_v1"];
+const PROMPTS_STORAGE_KEY = "ayaforge_layer_prompts_v3";
 
 const PROVIDER_META = {
   gemini: {
@@ -23,7 +23,7 @@ const PROVIDER_META = {
     supportsText: true,
     supportsVision: true,
     guide:
-      "<b>خطوات الحصول على مفتاح OpenAI (ممتاز للتفريغ الشفاف المباشر):</b><br/>" +
+      "<b>خطوات الحصول على مفتاح OpenAI (الأفضل للتفريغ الشفاف المباشر):</b><br/>" +
       "1. اضغط <b>فتح صفحة المفاتيح</b> للدخول إلى OpenAI Platform.<br/>" +
       "2. اضغط <b>Create new secret key</b> وانسخه فوراً.<br/>" +
       "3. يدعم <b>GPT-4o</b> للتحليل و<b>GPT-Image-1</b> للتوليد الشفاف PNG."
@@ -32,12 +32,12 @@ const PROVIDER_META = {
     name: "OpenRouter",
     portal: "https://openrouter.ai/keys",
     supportsText: true,
-    supportsVision: false,
+    supportsVision: true,
     guide:
-      "<b>خطوات الحصول على مفتاح OpenRouter:</b><br/>" +
+      "<b>خطوات الحصول على مفتاح OpenRouter (مفتاح واحد لعدة نماذج):</b><br/>" +
       "1. اضغط <b>فتح صفحة المفاتيح</b> لفتح OpenRouter Keys.<br/>" +
       "2. أنشئ مفتاحاً جديداً (Create Key) وانسخه.<br/>" +
-      "3. مثالي لمحرك المدير الإبداعي وهندسة الطبقات عبر عدة نماذج."
+      "3. يدعم الآن التحليل النصي وتوليد الصور عبر بوابة واحدة!"
   },
   fal: {
     name: "Fal.ai (Flux)",
@@ -48,7 +48,7 @@ const PROVIDER_META = {
       "<b>خطوات الحصول على مفتاح Fal.ai:</b><br/>" +
       "1. اضغط <b>فتح صفحة المفاتيح</b> للدخول إلى لوحة Fal.ai.<br/>" +
       "2. أنشئ مفتاح API جديداً وانسخه.<br/>" +
-      "3. مثالي لتوليد الشخصيات الواقعية والخلفيات السريعة بمحرك Flux."
+      "3. يدعم <b>Flux Schnell</b> للمسودة السريعة و<b>Flux Dev</b> للجودة الفخمة."
   }
 };
 
@@ -62,15 +62,15 @@ function defaultVault() {
     settings: {
       githubRepo: "Dev-saged/AyaForge-AI",
       autoCutout: true,
-      generateMasterSketch: true
+      generateMasterSketch: true,
+      addTextScrim: true,
+      qualityMode: "draft"
     }
   };
 }
 
 function encodeUTF8(str) {
-  if (typeof TextEncoder !== "undefined") {
-    return new TextEncoder().encode(str);
-  }
+  if (typeof TextEncoder !== "undefined") return new TextEncoder().encode(str);
   const utf8 = unescape(encodeURIComponent(str));
   const arr = new Uint8Array(utf8.length);
   for (let i = 0; i < utf8.length; i++) arr[i] = utf8.charCodeAt(i);
@@ -81,9 +81,7 @@ function decodeUTF8(bytes) {
   if (!bytes) return "";
   if (typeof bytes === "string") return bytes;
   const uint8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-  if (typeof TextDecoder !== "undefined") {
-    return new TextDecoder().decode(uint8);
-  }
+  if (typeof TextDecoder !== "undefined") return new TextDecoder().decode(uint8);
   let str = "";
   for (let i = 0; i < uint8.length; i++) str += String.fromCharCode(uint8[i]);
   return decodeURIComponent(escape(str));
@@ -91,9 +89,17 @@ function decodeUTF8(bytes) {
 
 async function loadVault() {
   try {
-    let raw = await secureStorage.getItem(VAULT_STORAGE_KEY);
-    if (!raw) {
-      raw = await secureStorage.getItem(LEGACY_VAULT_KEY);
+    let raw = null;
+    if (secureStorage && typeof secureStorage.getItem === "function") {
+      raw = await secureStorage.getItem(VAULT_STORAGE_KEY);
+      if (!raw) {
+        for (const lk of LEGACY_KEYS) {
+          raw = await secureStorage.getItem(lk);
+          if (raw) break;
+        }
+      }
+    } else {
+      raw = localStorage.getItem(VAULT_STORAGE_KEY);
     }
     if (!raw) return defaultVault();
     const parsed = JSON.parse(decodeUTF8(raw));
@@ -110,8 +116,12 @@ async function loadVault() {
 }
 
 async function saveVault(vaultObj) {
-  const bytes = encodeUTF8(JSON.stringify(vaultObj));
-  await secureStorage.setItem(VAULT_STORAGE_KEY, bytes);
+  const serialized = JSON.stringify(vaultObj);
+  if (secureStorage && typeof secureStorage.setItem === "function") {
+    await secureStorage.setItem(VAULT_STORAGE_KEY, encodeUTF8(serialized));
+  } else {
+    localStorage.setItem(VAULT_STORAGE_KEY, serialized);
+  }
 }
 
 async function addApiKey({ provider, alias, apiKey }) {
@@ -131,12 +141,8 @@ async function addApiKey({ provider, alias, apiKey }) {
   };
 
   vault.keys.push(entry);
-  if (!vault.routing.architectId && meta.supportsText) {
-    vault.routing.architectId = id;
-  }
-  if (!vault.routing.visionId && meta.supportsVision) {
-    vault.routing.visionId = id;
-  }
+  if (!vault.routing.architectId && meta.supportsText) vault.routing.architectId = id;
+  if (!vault.routing.visionId && meta.supportsVision) vault.routing.visionId = id;
   await saveVault(vault);
   return vault;
 }
@@ -177,12 +183,12 @@ function maskApiKey(key) {
 }
 
 function openExternalUrl(url) {
-  shell.openExternal(url);
+  if (shell && typeof shell.openExternal === "function") shell.openExternal(url);
 }
 
 function openProviderPortal(provider) {
   const meta = PROVIDER_META[provider] || PROVIDER_META.gemini;
-  shell.openExternal(meta.portal);
+  openExternalUrl(meta.portal);
 }
 
 function loadLayerPromptsMap() {

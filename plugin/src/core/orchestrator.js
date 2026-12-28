@@ -1,27 +1,41 @@
 const { loadVault, PROVIDER_META } = require("../storage/vault");
 const { getPresetById } = require("./presets");
+const { validateAndSanitizeBlueprint } = require("./validator");
+const { jobQueue } = require("./jobQueue");
+
+const geminiProvider = require("../providers/gemini");
+const openaiProvider = require("../providers/openai");
+const openrouterProvider = require("../providers/openrouter");
+const falProvider = require("../providers/fal");
+
+const PROVIDERS = {
+  gemini: geminiProvider,
+  openai: openaiProvider,
+  openrouter: openrouterProvider,
+  fal: falProvider
+};
 
 const CREATIVE_DIRECTOR_SYSTEM_PROMPT = `
-You are AyaForge AI v2.0 — an elite Arabic Creative Director, Senior Graphic Designer, and Photoshop Layer Architect.
-Even if the user enters a very short Arabic request (e.g., "أريد تصميم إعلان تبييض أسنان"), YOU must expand, elevate, and engineer a complete, agency-grade luxury poster or visual composition with authentic Arabic flavor, realistic Arab human models where appropriate, persuasive Arabic marketing copy, and strict visual identity consistency.
+You are AyaForge AI v3.0 — an elite Arabic Creative Director, Senior Graphic Designer, and Photoshop Layer Architect.
+Transform even a short Arabic prompt (e.g., "أريد تصميم إعلان تبييض أسنان") into a complete, luxury agency-grade poster blueprint with authentic Arab realism, persuasive Arabic marketing copy, strict Brand DNA color/lighting consistency, and non-overlapping layout coordinates.
 
-You MUST return ONLY valid raw JSON (no markdown fences, no commentary) matching this EXACT schema:
+Return ONLY valid raw JSON (no markdown fences, no extra text) strictly matching this schema:
 {
-  "projectTitle": "Short clear Arabic or English title",
-  "creativeBriefArabic": "2-sentence Arabic summary of the elevated creative direction and marketing hook",
+  "projectTitle": "Short clear project title",
+  "creativeBriefArabic": "2-sentence Arabic summary of the creative strategy and marketing hook",
   "brandDNA": {
     "primaryHex": "#0F4C81",
     "secondaryHex": "#F5FAFF",
-    "accentHex": "#E6BE4C",
+    "accentHex": "#E7BF4B",
     "textPrimaryHex": "#FFFFFF",
-    "textSecondaryHex": "#D9E6F2",
+    "textSecondaryHex": "#DCE8F4",
     "lighting": "Soft luxury studio key light from top-left with subtle golden rim light",
     "mood": "Clean luxury commercial agency aesthetic",
     "recommendedArabicFont": "Cairo",
     "fallbackArabicFont": "Tajawal",
-    "styleLockPrompt": "Ultra-luxury commercial studio photography, unified palette (#0F4C81, #F5FAFF, #E6BE4C), crisp rim lighting, high-end Arabic advertising agency quality, 8k, no text or watermarks inside images"
+    "styleLockPrompt": "Ultra-luxury commercial studio photography, unified palette, crisp rim lighting, high-end Arabic advertising agency quality, 8k, strictly NO text or letters inside images"
   },
-  "masterSketchPrompt": "Clean black-and-white architectural/poster composition wireframe sketch on pure white background showing exact placement of background, main subject, floating 3D icons, headline zone, and CTA button zone, no readable letters",
+  "masterSketchPrompt": "Clean black-and-white poster wireframe layout sketch on pure white paper showing exact zones for background, hero subject, floating 3D icons, headline block, and CTA button, NO readable letters",
   "layers": [
     {
       "order": 1,
@@ -31,30 +45,30 @@ You MUST return ONLY valid raw JSON (no markdown fences, no commentary) matching
       "colorTag": "blue",
       "cutout": false,
       "layout": { "xPct": 0, "yPct": 0, "widthPct": 100, "heightPct": 100, "align": "center" },
-      "sketchPrompt": "Clean composition line-art of background environment matching the master sketch",
-      "renderPrompt": "Detailed background scene strictly with NO text, NO letters, NO people, leaving clean negative space on the left/right for Arabic typography"
+      "sketchPrompt": "Clean line-art of background environment matching master sketch",
+      "renderPrompt": "Detailed luxury background environment with clean negative space on the left for Arabic typography, strictly NO text, NO people"
     },
     {
       "order": 2,
       "kind": "subject",
       "group": "02_Main_Subject",
-      "name": "Hero_Arab_Model_or_Product",
+      "name": "Hero_Arab_Subject",
       "colorTag": "green",
       "cutout": true,
-      "layout": { "xPct": 44, "yPct": 12, "widthPct": 54, "heightPct": 86, "align": "right" },
-      "sketchPrompt": "Clean contour line-art sketch of the hero character/subject isolated on solid pure white background",
-      "renderPrompt": "Photorealistic studio portrait of authentic Arab person / hero product isolated on clean solid neutral background for easy cutout, NO text, NO logos"
+      "layout": { "xPct": 46, "yPct": 14, "widthPct": 50, "heightPct": 84, "align": "right" },
+      "sketchPrompt": "Clean contour sketch of hero subject isolated on pure white background",
+      "renderPrompt": "Photorealistic studio portrait of authentic Arab person or hero product centered on clean solid neutral background for easy cutout, NO text, NO logos"
     },
     {
       "order": 3,
       "kind": "icon",
       "group": "03_3D_Icons_VFX",
-      "name": "3D_Luxury_Icon_Accent",
+      "name": "3D_Luxury_Accent_Icon",
       "colorTag": "violet",
       "cutout": true,
-      "layout": { "xPct": 6, "yPct": 6, "widthPct": 22, "heightPct": 22, "align": "left" },
+      "layout": { "xPct": 6, "yPct": 6, "widthPct": 20, "heightPct": 20, "align": "left" },
       "sketchPrompt": "Clean 3D icon sketch isolated on pure white background",
-      "renderPrompt": "Single luxury 3D glossy icon/element centered and isolated on pure clean white background for automatic cutout, NO text"
+      "renderPrompt": "Single glossy 3D luxury icon centered and isolated on pure clean white background for automatic cutout, NO text"
     },
     {
       "order": 4,
@@ -63,10 +77,10 @@ You MUST return ONLY valid raw JSON (no markdown fences, no commentary) matching
       "name": "Headline_Arabic",
       "colorTag": "yellowColor",
       "cutout": false,
-      "layout": { "xPct": 5, "yPct": 18, "widthPct": 44, "heightPct": 20, "align": "right" },
+      "layout": { "xPct": 5, "yPct": 22, "widthPct": 40, "heightPct": 20, "align": "right" },
       "arabicText": "ابتسامة هوليوود\nفي جلسة واحدة",
       "fontStyle": "Bold",
-      "fontSizePct": 6.5,
+      "fontSizePct": 6.2,
       "colorHex": "#FFFFFF"
     },
     {
@@ -76,10 +90,10 @@ You MUST return ONLY valid raw JSON (no markdown fences, no commentary) matching
       "name": "Subheadline_Benefits",
       "colorTag": "yellowColor",
       "cutout": false,
-      "layout": { "xPct": 5, "yPct": 44, "widthPct": 44, "heightPct": 14, "align": "right" },
+      "layout": { "xPct": 5, "yPct": 46, "widthPct": 40, "heightPct": 16, "align": "right" },
       "arabicText": "تبييض بالليزر الآمن • بدون ألم\nنتائج فورية تحت إشراف أخصائيين",
       "fontStyle": "Regular",
-      "fontSizePct": 3.0,
+      "fontSizePct": 2.9,
       "colorHex": "#E8F1FA"
     },
     {
@@ -89,24 +103,20 @@ You MUST return ONLY valid raw JSON (no markdown fences, no commentary) matching
       "name": "CTA_Booking_Button",
       "colorTag": "orange",
       "cutout": false,
-      "layout": { "xPct": 7, "yPct": 72, "widthPct": 38, "heightPct": 10, "align": "center" },
+      "layout": { "xPct": 7, "yPct": 72, "widthPct": 36, "heightPct": 10, "align": "center" },
       "arabicText": "احجز استشارتك الآن",
       "fontStyle": "Bold",
-      "fontSizePct": 3.2,
-      "bgHex": "#E6BE4C",
-      "colorHex": "#090B12"
+      "fontSizePct": 3.0,
+      "bgHex": "#E7BF4B",
+      "colorHex": "#080A10"
     }
   ]
 }
 
-CRITICAL RULES:
-1. Allowed "kind" values: "background", "subject", "icon", "vfx", "text", "cta".
-2. Allowed "colorTag" values: "blue", "green", "yellowColor", "violet", "orange", "gray".
-3. NEVER put text/letters inside image prompts ("background", "subject", "icon") — always explicitly forbid text inside images so Photoshop's Native Arabic Text Layers carry all crisp Arabic typography!
-4. Layout coordinates (xPct, yPct, widthPct, heightPct) MUST prevent overlap between the main subject and Arabic text blocks (e.g., subject on one half of the canvas, Arabic headline + subheadline + CTA cleanly stacked on the opposite half with generous breathing room).
-5. Always generate 6 to 8 cohesive layers ordered from 1 (bottom background) to top (Arabic typography & CTA).
-6. If the preset is "character_concept", focus heavily on background + character base + outfit + props + VFX layers, with optional title typography at the bottom.
-7. All Arabic copy in "arabicText" MUST be persuasive, natural, high-end Arabic advertising copy (no robotic literal translation).
+RULES:
+1. NEVER place text/letters inside image prompts. All Arabic typography belongs strictly to "text" and "cta" layers.
+2. Keep Subject on one side (e.g. xPct 46..96) and Arabic text/CTA cleanly stacked on the opposite side (xPct 5..45) with zero overlap.
+3. Generate 6 to 8 cohesive layers ordered from 1 (background) to top (typography/CTA).
 `;
 
 function extractJsonSafely(text) {
@@ -133,15 +143,10 @@ function buildBrandLockedPrompt(basePrompt, brandDNA, mode, needsCutout) {
       : "";
 
   if (mode === "master_sketch") {
-    return (
-      `Clean professional graphic designer layout sketch and wireframe composition, crisp dark graphite/ink lines on pure clean white paper, clear bounding zones for subject and composition balance, NO readable text or letters: ${basePrompt}`
-    );
+    return `Clean graphic designer layout wireframe sketch, crisp dark ink lines on pure clean white paper, clear zones for subject and typography balance, NO readable text: ${basePrompt}`;
   }
-
   if (mode === "sketch") {
-    return (
-      `Clean professional concept line-art sketch draft, crisp ink contours on pure clean white background, accurate proportions, NO text, NO watermark: ${basePrompt}`
-    );
+    return `Clean professional concept line-art sketch draft, crisp ink contours on pure clean white background, accurate proportions, NO text, NO watermark: ${basePrompt}`;
   }
 
   const cutoutClause = needsCutout
@@ -149,56 +154,6 @@ function buildBrandLockedPrompt(basePrompt, brandDNA, mode, needsCutout) {
     : "CRITICAL: Full-bleed luxury commercial scene, clean negative space for typography overlay, NO text, NO letters, NO watermark.";
 
   return `${basePrompt}. ${lock} ${lighting} ${palette} ${cutoutClause}`.trim();
-}
-
-async function callGeminiText(apiKey, userPrompt) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      system_instruction: { parts: [{ text: CREATIVE_DIRECTOR_SYSTEM_PROMPT }] },
-      contents: [{ parts: [{ text: userPrompt }] }],
-      generationConfig: {
-        temperature: 0.55,
-        responseMimeType: "application/json"
-      }
-    })
-  });
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Gemini (${res.status}): ${errText.slice(0, 150)}`);
-  }
-  const data = await res.json();
-  const content = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  return extractJsonSafely(content);
-}
-
-async function callOpenAICompatibleText(endpoint, apiKey, model, userPrompt, extraHeaders = {}) {
-  const res = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-      ...extraHeaders
-    },
-    body: JSON.stringify({
-      model,
-      temperature: 0.55,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: CREATIVE_DIRECTOR_SYSTEM_PROMPT },
-        { role: "user", content: userPrompt }
-      ]
-    })
-  });
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`API (${res.status}): ${errText.slice(0, 150)}`);
-  }
-  const data = await res.json();
-  const content = data?.choices?.[0]?.message?.content;
-  return extractJsonSafely(content);
 }
 
 function getOrderedKeys(vault, role) {
@@ -214,7 +169,7 @@ function getOrderedKeys(vault, role) {
   ];
 }
 
-async function generateCampaignBlueprint(userIdea, presetId, customFont, canvasMeta) {
+async function generateCampaignBlueprint({ userIdea, presetId, customFont, canvasMeta, referenceImages = [] }) {
   const vault = await loadVault();
   const candidates = getOrderedKeys(vault, "architect");
   if (!candidates.length) {
@@ -223,163 +178,55 @@ async function generateCampaignBlueprint(userIdea, presetId, customFont, canvasM
 
   const preset = getPresetById(presetId);
   const chosenFont = customFont && customFont !== "auto" ? customFont : preset.recommendedFont;
+  const refNote = referenceImages.length
+    ? `
+Attached Reference Images: ${referenceImages.length} image(s) provided — match their brand style, mood, and colors faithfully.`
+    : "";
 
-  const prompt =
-    `Canvas Dimensions: ${canvasMeta.width}x${canvasMeta.height}px (${canvasMeta.resolution} DPI)\n` +
-    `Selected Design Preset: ${preset.title} (${preset.id})\n` +
-    `Preset Art Direction: ${preset.visualDirection}\n` +
-    `Preferred Arabic Font Family: ${chosenFont} (Fallback: ${preset.fallbackFont})\n` +
-    `User Request:\n${userIdea}`;
+  const userPrompt =
+    `Canvas Dimensions: ${canvasMeta.width}x${canvasMeta.height}px (${canvasMeta.resolution} DPI)
+` +
+    `Selected Design Preset: ${preset.title} (${preset.id})
+` +
+    `Preset Art Direction: ${preset.visualDirection}
+` +
+    `Preferred Arabic Font Family: ${chosenFont} (Fallback: ${preset.fallbackFont})${refNote}
+` +
+    `User Request:
+${userIdea}`;
 
   const errors = [];
   for (const entry of candidates) {
+    const provider = PROVIDERS[entry.provider];
+    if (!provider || typeof provider.generateTextJSON !== "function") continue;
     try {
-      let blueprint;
-      if (entry.provider === "gemini") {
-        blueprint = await callGeminiText(entry.apiKey, prompt);
-      } else if (entry.provider === "openai") {
-        blueprint = await callOpenAICompatibleText(
-          "https://api.openai.com/v1/chat/completions",
-          entry.apiKey,
-          "gpt-4o-mini",
-          prompt
-        );
-      } else if (entry.provider === "openrouter") {
-        blueprint = await callOpenAICompatibleText(
-          "https://openrouter.ai/api/v1/chat/completions",
-          entry.apiKey,
-          "google/gemini-2.5-flash",
-          prompt,
-          { "HTTP-Referer": "https://github.com/Dev-saged/AyaForge-AI", "X-Title": "AyaForge AI v2" }
-        );
-      }
-      if (blueprint && Array.isArray(blueprint.layers) && blueprint.layers.length > 0) {
-        if (!blueprint.brandDNA) blueprint.brandDNA = {};
-        if (customFont && customFont !== "auto") {
-          blueprint.brandDNA.recommendedArabicFont = customFont;
-        } else if (!blueprint.brandDNA.recommendedArabicFont) {
-          blueprint.brandDNA.recommendedArabicFont = preset.recommendedFont;
-        }
-        return { blueprint, usedProvider: entry.alias };
-      }
+      const result = await jobQueue.runWithRetry((signal) =>
+        provider.generateTextJSON({
+          apiKey: entry.apiKey,
+          systemPrompt: CREATIVE_DIRECTOR_SYSTEM_PROMPT,
+          userPrompt,
+          referenceImages,
+          signal
+        })
+      );
+      jobQueue.addEstimatedCost(result.estimatedCostUsd || 0.002);
+      const parsed = extractJsonSafely(result.rawText);
+      const blueprint = validateAndSanitizeBlueprint(parsed, chosenFont);
+      return { blueprint, usedProvider: entry.alias };
     } catch (err) {
+      if (jobQueue.isCancelled()) throw err;
       errors.push(`${entry.alias}: ${err.message}`);
     }
   }
-  throw new Error(`فشل الاتصال بجميع مفاتيح التحليل:\n${errors.join(" | ")}`);
+  throw new Error(`فشل الاتصال بجميع مفاتيح التحليل:
+${errors.join(" | ")}`);
 }
 
-/* ==================== محرك توليد الصور السحابي المتوافق مع الهوية ==================== */
-function pickAspectRatio(width, height) {
-  const r = width / height;
-  if (r > 1.55) return "16:9";
-  if (r > 1.15) return "4:3";
-  if (r < 0.65) return "9:16";
-  if (r < 0.85) return "3:4";
-  return "1:1";
-}
-
-function pickOpenAISize(width, height) {
-  const r = width / height;
-  if (r > 1.2) return "1536x1024";
-  if (r < 0.82) return "1024x1536";
-  return "1024x1024";
-}
-
-async function callGeminiImagen(apiKey, prompt, targetW, targetH) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${encodeURIComponent(apiKey)}`;
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      instances: [{ prompt }],
-      parameters: {
-        sampleCount: 1,
-        aspectRatio: pickAspectRatio(targetW, targetH)
-      }
-    })
-  });
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Imagen (${res.status}): ${errText.slice(0, 140)}`);
-  }
-  const data = await res.json();
-  const b64 = data?.predictions?.[0]?.bytesBase64Encoded;
-  if (!b64) throw new Error("لم يتم استلام صورة من Google Imagen.");
-  return { base64Png: b64, hasNativeAlpha: false };
-}
-
-async function callOpenAIImage(apiKey, prompt, targetW, targetH, transparent) {
-  const body = {
-    model: "gpt-image-1",
-    prompt,
-    size: pickOpenAISize(targetW, targetH)
-  };
-  if (transparent) {
-    body.background = "transparent";
-    body.output_format = "png";
-  }
-
-  const res = await fetch("https://api.openai.com/v1/images/generations", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`
-    },
-    body: JSON.stringify(body)
-  });
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`OpenAI Image (${res.status}): ${errText.slice(0, 140)}`);
-  }
-  const data = await res.json();
-  const b64 = data?.data?.[0]?.b64_json;
-  if (!b64) throw new Error("لم يتم استلام صورة Base64 من OpenAI.");
-  return { base64Png: b64, hasNativeAlpha: Boolean(transparent) };
-}
-
-async function arrayBufferToBase64(buffer) {
-  const bytes = new Uint8Array(buffer);
-  let binary = "";
-  const chunkSize = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunkSize) {
-    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
-  }
-  return btoa(binary);
-}
-
-async function callFalFluxImage(apiKey, prompt, targetW, targetH) {
-  const w = Math.min(1024, Math.max(512, Math.round(targetW / 64) * 64));
-  const h = Math.min(1024, Math.max(512, Math.round(targetH / 64) * 64));
-  const res = await fetch("https://fal.run/fal-ai/flux/schnell", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Key ${apiKey}`
-    },
-    body: JSON.stringify({
-      prompt,
-      image_size: { width: w, height: h },
-      num_images: 1
-    })
-  });
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Fal.ai (${res.status}): ${errText.slice(0, 140)}`);
-  }
-  const data = await res.json();
-  const imgUrl = data?.images?.[0]?.url;
-  if (!imgUrl) throw new Error("لم يُرجع Fal.ai رابط صورة.");
-  const imgRes = await fetch(imgUrl);
-  const buf = await imgRes.arrayBuffer();
-  return { base64Png: await arrayBufferToBase64(buf), hasNativeAlpha: false };
-}
-
-async function generateLayerImage({ prompt, mode, canvasMeta, layout, brandDNA, needsCutout }) {
+async function generateLayerImage({ prompt, mode, canvasMeta, layout, brandDNA, needsCutout, quality = "draft" }) {
   const vault = await loadVault();
   const candidates = getOrderedKeys(vault, "vision");
   if (!candidates.length) {
-    throw new Error("أضف مفتاح رسم سحابي (Gemini أو OpenAI أو Fal.ai) من خزنة API أولاً.");
+    throw new Error("أضف مفتاح رسم سحابي (Gemini أو OpenAI أو OpenRouter أو Fal.ai) من خزنة API أولاً.");
   }
 
   const boxW = layout?.widthPct ? Math.round((canvasMeta.width * layout.widthPct) / 100) : canvasMeta.width;
@@ -389,53 +236,46 @@ async function generateLayerImage({ prompt, mode, canvasMeta, layout, brandDNA, 
 
   const errors = [];
   for (const entry of candidates) {
+    const provider = PROVIDERS[entry.provider];
+    if (!provider || typeof provider.generateImage !== "function") continue;
     try {
-      let result;
-      if (entry.provider === "gemini") {
-        result = await callGeminiImagen(entry.apiKey, finalPrompt, boxW, boxH);
-      } else if (entry.provider === "openai") {
-        result = await callOpenAIImage(entry.apiKey, finalPrompt, boxW, boxH, wantTransparent);
-      } else if (entry.provider === "fal") {
-        result = await callFalFluxImage(entry.apiKey, finalPrompt, boxW, boxH);
-      }
+      const result = await jobQueue.runWithRetry((signal) =>
+        provider.generateImage({
+          apiKey: entry.apiKey,
+          prompt: finalPrompt,
+          targetW: boxW,
+          targetH: boxH,
+          transparent: wantTransparent,
+          quality,
+          signal
+        })
+      );
       if (result && result.base64Png) {
+        jobQueue.addEstimatedCost(result.estimatedCostUsd || 0.03);
         return {
           base64Png: result.base64Png,
-          hasNativeAlpha: result.hasNativeAlpha,
+          hasNativeAlpha: Boolean(result.hasNativeAlpha),
           usedProvider: entry.alias,
           finalPrompt
         };
       }
     } catch (err) {
+      if (jobQueue.isCancelled()) throw err;
       errors.push(`${entry.alias}: ${err.message}`);
     }
   }
-  throw new Error(`فشل توليد الصورة من جميع مزودي الرسم:\n${errors.join(" | ")}`);
+  throw new Error(`فشل توليد الصورة من جميع مزودي الرسم:
+${errors.join(" | ")}`);
 }
 
 async function testApiKey(entry) {
-  if (entry.provider === "gemini") {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(entry.apiKey)}`
-    );
-    return res.ok;
+  const provider = PROVIDERS[entry.provider];
+  if (!provider || typeof provider.testKey !== "function") return false;
+  try {
+    return await provider.testKey(entry.apiKey);
+  } catch {
+    return false;
   }
-  if (entry.provider === "openai") {
-    const res = await fetch("https://api.openai.com/v1/models", {
-      headers: { Authorization: `Bearer ${entry.apiKey}` }
-    });
-    return res.ok;
-  }
-  if (entry.provider === "openrouter") {
-    const res = await fetch("https://openrouter.ai/api/v1/models", {
-      headers: { Authorization: `Bearer ${entry.apiKey}` }
-    });
-    return res.ok;
-  }
-  if (entry.provider === "fal") {
-    return entry.apiKey.length >= 16;
-  }
-  return false;
 }
 
 module.exports = {

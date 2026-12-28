@@ -1,12 +1,12 @@
 {
   "id": "com.ayaforge.ai.studio",
   "name": "AyaForge AI Studio",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "main": "index.html",
   "host": [
     {
       "app": "PS",
-      "minVersion": "24.4.0"
+      "minVersion": "23.3.0"
     }
   ],
   "manifestVersion": 5,
@@ -22,16 +22,16 @@
         "height": 560
       },
       "maximumSize": {
-        "width": 960,
+        "width": 980,
         "height": 1800
       },
       "preferredDockedSize": {
-        "width": 410,
-        "height": 820
+        "width": 415,
+        "height": 840
       },
       "preferredFloatingSize": {
-        "width": 440,
-        "height": 840
+        "width": 445,
+        "height": 860
       },
       "icons": [
         {
@@ -87,7 +87,7 @@
     }
   ],
   "requiredPermissions": {
-    "localFileSystem": "plugin",
+    "localFileSystem": "fullAccess",
     "launchProcess": {
       "schemes": [
         "https"

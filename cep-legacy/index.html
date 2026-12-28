@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>AyaForge AI Studio v3.0 (Universal CEP)</title>
+  <link rel="stylesheet" href="styles/aya-3d.css" />
+</head>
+<body>
+  <div id="dedicationSplash" class="dedication-overlay">
+    <div class="dedication-card">
+      <div class="dedication-emblem">✦</div>
+      <h1 class="dedication-brand">AyaForge AI Studio</h1>
+      <div class="dedication-edition">النسخة الشاملة v3.0 • Photoshop 2020–2026 &amp; Win 8.1+</div>
+      <div class="dedication-divider"></div>
+      <div class="dedication-text">
+        إهداء إلى زوجتي العزيزة<br />
+        المهندسة آية ناصر كامل الأغا
+      </div>
+      <div class="dedication-dev">تطوير وهندسة: المهندس ساجد العبادلة</div>
+      <button id="btnEnterStudio" class="btn-gold-3d">دخول إلى الاستوديو الفخم ✦</button>
+    </div>
+  </div>
+
+  <header class="aya-header">
+    <div class="brand-wrap">
+      <div class="brand-dot">✦</div>
+      <div>
+        <div class="brand-title">AyaForge AI</div>
+        <span class="brand-sub">نسخة التوافق الشامل (PS 2020–2026)</span>
+      </div>
+    </div>
+    <span class="version-pill">v3.0.0 CEP</span>
+  </header>
+
+  <div id="toastBar" class="toast-bar"></div>
+
+  <div class="card-3d gold-accent">
+    <h3 class="card-title">
+      <span>1. إعداد مفتاح API السحابي</span>
+      <span class="item-badge" id="canvasSizeBadge">جاهز</span>
+    </h3>
+    <select id="cepProvider">
+      <option value="gemini">Google Gemini (تحليل + رسم Imagen)</option>
+      <option value="openai">OpenAI (GPT-4o + GPT-Image-1 شفاف)</option>
+    </select>
+    <input type="password" id="cepApiKey" placeholder="الصق مفتاح الـ API هنا واضغط حفظ..." />
+    <button id="btnSaveCepKey" class="btn-outline-3d" style="width:100%;">حفظ المفتاح محلياً</button>
+  </div>
+
+  <div class="card-3d">
+    <h3 class="card-title">2. فكرة البوستر أو التصميم</h3>
+    <textarea id="cepIdea" rows="3" placeholder="مثال: أريد تصميم إعلان تبييض أسنان احترافي في عيادة فخمة..."></textarea>
+    <button id="btnCepRun" class="btn-gold-3d">✦ تحليل وبناء البوستر في Photoshop</button>
+  </div>
+
+  <div class="card-3d">
+    <h3 class="card-title">عن المطور والنسخة</h3>
+    <div class="dev-row"><span class="dev-label">المطور</span><span class="dev-value">المهندس ساجد العبادلة</span></div>
+    <div class="dev-row"><span class="dev-label">الإهداء</span><span class="dev-value" style="color:#fde690;">المهندسة آية ناصر كامل الأغا</span></div>
+    <div class="dev-row"><span class="dev-label">المستودع</span><span class="dev-value">Dev-saged/AyaForge-AI</span></div>
+  </div>
+
+  <script src="js/cep-app.js"></script>
+</body>
+</html>
